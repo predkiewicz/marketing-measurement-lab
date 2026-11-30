@@ -1,7 +1,7 @@
 """Poison check: corrupt one raw feed at a time on a scratch copy, run `dbt build`, and show
 which test stops it. The intake contracts in seeds/schema.yml must catch every corruption except
 the two that are not corruptions (listed in EXPECTED_TO_PASS). Exits 1 if any other one slips
-through. About 40 full builds: run it after changing seeds, contracts or column types.
+through. About 55 full builds: run it after changing seeds, contracts or column types.
 
     python scripts/poison_check.py
 """
@@ -40,6 +40,14 @@ def foreign_both():
     add("raw_geo_regions", {"region_code": "FR-IDF", "region_name": "Ile-de-France", "population_m": "12.3", "test_group": "control"})()
     add("raw_geo_daily", {"geo_date": "2026-04-06", "region_code": "FR-IDF", "conversions": "5000", "campaign_spend_eur": "0.0"})()
 
+def first(t, pred, change):
+    """Change the first row matching pred; change returns the new row, or None to drop it."""
+    def f(r):
+        i = next(i for i, x in enumerate(r) if pred(x)); new = change(dict(r[i]))
+        return r[:i] + ([new] if new else []) + r[i + 1:]
+    return lambda: edit(t, f)
+IN_TEST = lambda x: x["geo_date"] >= "2026-06-01"  # geo_test_start in dbt_project.yml
+
 S = {
  "dup_orders": dup("raw_orders"),
  "dup_touchpoints": dup("raw_touchpoints"), "dup_repeat_orders": dup("raw_repeat_orders"),
@@ -77,6 +85,21 @@ S = {
  "consent_change_not_a_change": setv("raw_consent_changes", "consented", "True", i=0),
  "consent_change_before_first_visit": setv("raw_consent_changes", "change_ts", "2025-06-01 12:00:00", i=0),
  "consent_change_future": setv("raw_consent_changes", "change_ts", "2030-06-15 12:00:00", i=1),
+ # round 2: experiment hygiene and panel completeness
+ "oor_ad_spend_future": setv("raw_ad_spend", "spend_date", "2030-06-15"),
+ "oor_ad_spend_past": setv("raw_ad_spend", "spend_date", "2019-06-15"),
+ "geo_spend_in_control": first("raw_geo_daily", lambda x: x["region_code"] == "DE-BW" and IN_TEST(x),
+                               lambda x: {**x, "campaign_spend_eur": "500.0"}),
+ "geo_spend_in_pre_period": first("raw_geo_daily", lambda x: x["region_code"] == "DE-BY" and not IN_TEST(x),
+                                  lambda x: {**x, "campaign_spend_eur": "500.0"}),
+ "holdout_channel_still_on": first("raw_holdout_daily", lambda x: x["is_holdout_region"] == "True" and x["is_test_period"] == "True",
+                                   lambda x: {**x, "conversions_channel": "5"}),
+ "geo_missing_region_day": first("raw_geo_daily", lambda x: x["region_code"] == "DE-BY" and IN_TEST(x), lambda x: None),
+ "geo_missing_day": lambda: edit("raw_geo_daily", lambda r: [x for x in r if x["geo_date"] != "2026-06-10"]),
+ "holdout_missing_region": first("raw_holdout_daily", lambda x: x["is_test_period"] == "True", lambda x: None),
+ "budget_step_missing_region": first("raw_budget_steps", lambda x: True, lambda x: None),
+ "oor_budget_step_week_neg": setv("raw_budget_steps", "week", "-1"),
+ "dup_order_different_revenue": lambda: edit("raw_orders", lambda r: r + [{**r[1], "revenue_eur": "999.00"}]),
 }
 only = sys.argv[1:]
 slipped = []
