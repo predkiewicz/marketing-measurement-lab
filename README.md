@@ -6,6 +6,7 @@ Runs on your laptop with DuckDB: no account, no cloud, no cost. All data is synt
 
 **Start here**
 - [Decision memo](docs/decision_memo.md): the decisions and what they do to the goals, for the people who decide on budget.
+- [Decision deck](docs/decision_deck.pdf): the same decisions as 11 slides: the ask, why, methodology, possible follow-ups. Source: [decision_deck.html](docs/decision_deck.html).
 - [Methodology](docs/methodology.md): why each method was chosen, what else was considered, how much each choice moves the numbers, and which decisions survive other assumptions.
 - [Which analysis for which decision](docs/decision_guide.md): not every decision needs every model. A table of decisions (daily optimisation, finance checks, cash flow, budget shifts, planning, business cases, test / scale / stop) and the calculations each one needs, can skip, and costs.
 - [Recreate it](#recreate-it): from a fresh clone to every table and chart in about five minutes.
@@ -352,7 +353,7 @@ scripts/geo_power.py       simulation-based power for the geo test (stdlib only)
 scripts/report.py          prints every result table, draws the three charts in docs/
 scripts/poison_check.py    corrupts one raw feed at a time and checks that the build stops it
 seeds/schema.yml           intake contracts for every raw feed (the CSVs themselves are generated)
-docs/                      decision memo, decision guide, methodology, charts
+docs/                      decision memo and deck, decision guide, methodology, charts
 models/staging/            cleaned sources, duplicates removed, consent periods, consent-only touchpoints
 macros/                    attribution and decision rule, shared by the full and the consent-only views
 models/qa/                 tracking checks: duplicate orders, click injection, touches tracked while consent was withdrawn

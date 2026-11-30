@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marketing budget next quarter: decision deck</title>
+<!-- Source of docs/decision_deck.pdf. Numbers come from a fresh dbt build (python scripts/report.py), same as decision_memo.md.
+     Render: "<chrome>" --headless --no-pdf-header-footer --print-to-pdf=docs/decision_deck.pdf docs/decision_deck.html -->
+<style>
+  @page { size: 1280px 720px; margin: 0 }
+  :root {
+    --ink: #1a1a19; --ink-2: #52514e; --ink-3: #8a8985; --line: #e3e2de; --bg: #fcfcfb; --panel: #f3f2ee;
+    --accent: #1f4e8c; --scale: #2e7d4f; --test: #a86b00; --stop: #b3372f;
+  }
+  * { box-sizing: border-box }
+  html, body { margin: 0; background: #d9d8d4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink) }
+  .slide {
+    width: 1280px; height: 720px; padding: 56px 72px 48px; background: var(--bg); position: relative;
+    display: flex; flex-direction: column; overflow: hidden; margin: 0 auto 24px; break-after: page;
+  }
+  @media print { html, body { background: var(--bg) } .slide { margin: 0 } }
+  .kicker { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 14px }
+  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 22px; font-weight: 700; letter-spacing: -.01em; max-width: 1080px }
+  h2 { font-size: 32px; line-height: 1.2; margin: 0 0 24px; font-weight: 700; letter-spacing: -.01em; max-width: 1100px }
+  h3 { font-size: 18px; margin: 0 0 8px }
+  p, li { font-size: 19px; line-height: 1.45; color: var(--ink-2) }
+  p { margin: 0 0 12px }
+  ul, ol { margin: 0; padding-left: 22px }
+  li { margin-bottom: 8px }
+  strong { color: var(--ink) }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3) }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; flex: 1 }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px }
+  .stat { background: var(--panel); border-radius: 10px; padding: 18px 22px }
+  .stat .label { font-size: 15px; color: var(--ink-2); margin-bottom: 6px }
+  .stat .value { font-size: 34px; font-weight: 700; letter-spacing: -.01em }
+  .stat .value small { font-size: 20px; color: var(--ink-3); font-weight: 600 }
+  .stat .note { font-size: 14px; color: var(--ink-2); margin-top: 4px }
+  .ask { border-left: 4px solid var(--accent); padding: 4px 0 4px 20px; margin-top: 26px }
+  .ask ol li { font-size: 18px; margin-bottom: 6px }
+  table { border-collapse: collapse; width: 100%; font-size: 17px }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 14px; border-bottom: 1px solid var(--ink-3); padding: 8px 10px }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); color: var(--ink) }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 3px 8px; border-radius: 4px; color: #fff }
+  .SCALE { background: var(--scale) } .TEST { background: var(--test) } .STOP { background: var(--stop) }
+  .neg { color: var(--stop) } .pos { color: var(--scale) }
+  figure { margin: 0; display: flex; align-items: center; justify-content: center }
+  figure img { width: 100%; height: auto }
+  .side p, .side li { font-size: 17px }
+  .card { background: var(--panel); border-radius: 10px; padding: 18px 20px }
+  .card p, .card li { font-size: 16px; margin-bottom: 6px }
+  .owner { font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; margin-top: 6px }
+  .section { justify-content: center }
+  .section h1 { font-size: 52px }
+  .section p { font-size: 22px; max-width: 900px }
+</style>
+</head>
+<body>
+
+<!-- 1. The decision -->
+<section class="slide">
+  <div class="kicker">Decision for CMO and CFO · marketing budget, next quarter</div>
+  <h1>Approve the new channel budget: stop paid search, grow paid social in steps, and test display and affiliate before changing them.</h1>
+  <div class="grid3">
+    <div class="stat"><div class="label">Blended CAC</div><div class="value">EUR 22.27 <small>from 27.98</small></div><div class="note">Goal under EUR 26: missed today, met after</div></div>
+    <div class="stat"><div class="label">Profit after marketing, 180 days</div><div class="value">EUR 48,070 <small>from 38,889</small></div><div class="note">24% more</div></div>
+    <div class="stat"><div class="label">Budget and customers</div><div class="value">19% less <small>budget</small></div><div class="note">EUR 37,464 to 30,475; customers 1,339 to 1,368</div></div>
+  </div>
+  <div class="ask">
+    <p><strong>A yes starts four things:</strong></p>
+    <ol>
+      <li>Paid search is switched off in its current form.</li>
+      <li>Paid social grows in monthly steps of about 15%, up to about 1.5 times today. Growth stops when an added customer costs more than EUR 61, what that customer brings in 180 days.</li>
+      <li>Display runs at about half of today's budget in some regions; affiliate pauses in half the regions for 8 weeks.</li>
+      <li>The regional campaign is not repeated in this form.</li>
+    </ol>
+  </div>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>1</span></div>
+</section>
+
+<!-- 2. Why: goals -->
+<section class="slide">
+  <div class="kicker">Why · the goals</div>
+  <h2>We miss the CAC goal today, and the biggest loss sits in a channel that looks fine in our reports.</h2>
+  <div class="grid2">
+    <div class="side">
+      <h3>Our two goals</h3>
+      <ul>
+        <li>Every euro of acquisition is paid back by gross profit within 180 days.</li>
+        <li>Blended CAC under EUR 26. Today it is <strong>EUR 27.98</strong>.</li>
+      </ul>
+      <h3 style="margin-top:22px">Where the money goes today</h3>
+      <p>Paid search costs EUR 14,127 a quarter. In last-click reports its CAC is EUR 42, close to paid social. Counted by the customers it actually adds, one customer costs <strong>EUR 147</strong>.</p>
+      <p>Of every EUR 1,000 spent on paid search, <strong>EUR 619 is still lost after six months</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>Net cash per EUR 1,000 spent, on added customers</h3>
+      <table>
+        <tr><th>Channel</th><th class="n">Day 30</th><th class="n">Day 90</th><th class="n">Day 180</th></tr>
+        <tr><td>Paid social</td><td class="n pos">+22</td><td class="n pos">+301</td><td class="n pos">+679</td></tr>
+        <tr><td>Display</td><td class="n neg">-151</td><td class="n pos">+40</td><td class="n pos">+294</td></tr>
+        <tr><td>Affiliate</td><td class="n neg">-434</td><td class="n neg">-297</td><td class="n neg">-148</td></tr>
+        <tr><td>Regional campaign</td><td class="n neg">-685</td><td class="n neg">-601</td><td class="n neg">-495</td></tr>
+        <tr><td>Paid search</td><td class="n neg">-763</td><td class="n neg">-694</td><td class="n neg">-619</td></tr>
+      </table>
+      <p style="margin-top:12px">Paid social has its money back within a month, display by day 90. The other three are still negative at day 180.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>2</span></div>
+</section>
+
+<!-- 3. Why: claimed vs added -->
+<section class="slide">
+  <div class="kicker">Why · claimed customers are not added customers</div>
+  <h2>Last-click reports give channels credit for customers who would have bought anyway.</h2>
+  <table>
+    <tr><th>Channel</th><th class="n">New customers per 100 claimed</th><th class="n">Cost per added customer</th><th class="n">180-day gross profit per customer</th><th>Reading</th></tr>
+    <tr><td>Paid social</td><td class="n">92</td><td class="n">EUR 36.06</td><td class="n">EUR 60.55</td><td>Almost all new, and they come back the most</td></tr>
+    <tr><td>Display</td><td class="n">64</td><td class="n">EUR 41.01</td><td class="n">EUR 53.08</td><td>Pays back on average, by day 90</td></tr>
+    <tr><td>Paid search</td><td class="n">38</td><td class="n">EUR 147.21</td><td class="n">EUR 56.09</td><td>Closes journeys other channels started</td></tr>
+    <tr><td>Affiliate</td><td class="n">11</td><td class="n">EUR 58.29</td><td class="n">EUR 49.58</td><td>Cheapest on paper (CAC EUR 6), few new customers</td></tr>
+    <tr><td>Regional campaign</td><td class="n">n/a</td><td class="n">EUR 112.93</td><td class="n">EUR 57.02</td><td>Works (+8% conversions), costs too much per customer</td></tr>
+  </table>
+  <p style="margin-top:22px">"Added" comes from switching each channel off in half the regions and measuring how much total sales dropped. A customer is worth what they bring in gross profit within 180 days, so a channel pays back when the cost per added customer is below that value.</p>
+  <p>We also found 48 injected affiliate clicks, logged seconds before checkout to claim commission. Those orders are excluded from every number here.</p>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>3</span></div>
+</section>
+
+<!-- 4. Why: ROI range -->
+<section class="slide">
+  <div class="kicker">Why · return per euro, with its uncertainty</div>
+  <h2>Only paid social pays back even in the pessimistic case. Paid search and the regional campaign do not pay back even in the best case.</h2>
+  <div class="grid2" style="grid-template-columns: 1.45fr 1fr; align-items:center">
+    <figure><img src="decisions.svg" alt="Return on the customers each channel added after 180 days, worst to best case: paid social 1.39 to 1.83, SCALE; display 0.92 to 1.68, TEST; affiliate 0.00 to 3.27, TEST; regional campaign 0.12 to 0.86, STOP; paid search 0.29 to 0.48, STOP."></figure>
+    <div class="side">
+      <p>At 1.0 a channel has paid for itself within 180 days.</p>
+      <p><span class="tag SCALE">SCALE</span> <strong>Paid social</strong> 1.39 / 1.68 / 1.83</p>
+      <p><span class="tag TEST">TEST</span> <strong>Display</strong> 0.92 / 1.29 / 1.68</p>
+      <p><span class="tag TEST">TEST</span> <strong>Affiliate</strong> 0.00 / 0.85 / 3.27</p>
+      <p><span class="tag STOP">STOP</span> <strong>Regional</strong> 0.12 / 0.50 / 0.86</p>
+      <p><span class="tag STOP">STOP</span> <strong>Paid search</strong> 0.29 / 0.38 / 0.48</p>
+      <p style="margin-top:14px">Affiliate's range runs from losing everything to our best channel. That is too wide to stop on, so we test it.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Worst / expected / best case · fictional company, synthetic data</span><span>4</span></div>
+</section>
+
+<!-- 5. Why: next euro -->
+<section class="slide">
+  <div class="kicker">Why · the next euro sets the budget</div>
+  <h2>Every channel gets less efficient as it grows. What the next euro returns tells us how far to go.</h2>
+  <div class="grid2" style="grid-template-columns: 1.45fr 1fr; align-items:center">
+    <figure><img src="response_curves.svg" alt="What the next euro returns at each spend level, as a multiple of today's spend, for paid social, display and paid search."></figure>
+    <div class="side">
+      <p><strong>Paid social:</strong> the next euro returns EUR 1.14 today and EUR 1.00 at about 1.5 times today's spend. Beyond that, more budget lowers profit.</p>
+      <p><strong>Display:</strong> it pays back on average (1.29), but its last euros return only EUR 0.74. The profitable budget is about half of today's.</p>
+      <p><strong>Paid search:</strong> the next euro returns EUR 0.11.</p>
+      <p>The curves come from 8 weeks of budget steps per channel: each region got a different spend each week, from zero to three times today.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>5</span></div>
+</section>
+
+<!-- 6. Why: plan -->
+<section class="slide">
+  <div class="kicker">Why · what the plan does to the goals</div>
+  <h2>Stopping paid search frees EUR 14,127. Paid social takes half of it; the rest is not spent, because no channel we measured turns it into profit.</h2>
+  <div class="grid2" style="grid-template-columns: 1.3fr 1fr">
+    <table>
+      <tr><th></th><th class="n">Current</th><th class="n">After the decisions</th></tr>
+      <tr><td>Budget</td><td class="n">EUR 37,464</td><td class="n">EUR 30,475</td></tr>
+      <tr><td>Customers</td><td class="n">1,339</td><td class="n">1,368</td></tr>
+      <tr><td>Blended CAC</td><td class="n">EUR 27.98</td><td class="n"><strong>EUR 22.27</strong></td></tr>
+      <tr><td>180-day gross profit</td><td class="n">EUR 76,353</td><td class="n">EUR 78,544</td></tr>
+      <tr><td>Profit after marketing</td><td class="n">EUR 38,889</td><td class="n"><strong>EUR 48,070</strong></td></tr>
+      <tr><td>CAC goal (under EUR 26)</td><td class="n neg">missed</td><td class="n pos">met</td></tr>
+    </table>
+    <div class="card">
+      <h3>Where the freed budget goes</h3>
+      <ul>
+        <li><strong>EUR 14,127</strong> freed from paid search. We lose only the 96 customers it actually added.</li>
+        <li><strong>EUR 7,137</strong> to paid social, up to where the next euro stops paying back. It brings about 125 added customers.</li>
+        <li><strong>EUR 6,990</strong> not spent. It can stay unspent or fund the display and affiliate tests.</li>
+      </ul>
+      <p style="margin-top:10px">Display's lower budget is not in these numbers yet. If its test confirms the curve, the plan saves more.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>6</span></div>
+</section>
+
+<!-- 7. Why: how sure -->
+<section class="slide">
+  <div class="kicker">Why · how sure we are</div>
+  <h2>The stops hold under every assumption we tried. How far to scale paid social is the least certain number, so we grow in steps.</h2>
+  <div class="grid2">
+    <div class="side">
+      <ul>
+        <li><strong>Paid search and the regional campaign:</strong> STOP holds at 40% to 60% gross margin, and with 90 or 180 days of customer value.</li>
+        <li><strong>Paid social:</strong> SCALE holds at our 50% margin and at 60% (then up to 2.6 times today). At 40% margin, or with only 90 days of value, the next euro no longer pays back and the decision becomes TEST.</li>
+        <li><strong>How far to scale:</strong> the budget-step test puts paid social's profitable spend anywhere between 0.5 and 3 times today. The monthly steps and the EUR 61 limit protect us from that range.</li>
+        <li><strong>Display:</strong> its last euros do not pay back under any assumption we tried.</li>
+      </ul>
+    </div>
+    <div class="side">
+      <ul>
+        <li><strong>Over three years:</strong> a paid social customer is worth about EUR 81 of gross profit, a paid search customer about EUR 74. No decision changes. Affiliate might pay back in month 11, which misses the 180-day cash goal.</li>
+        <li><strong>Consent:</strong> about 40% of visitors decline tracking, more than half on paid social. Read from consent-only tracking, paid social would show a CAC of EUR 60 instead of EUR 33, and a TEST. We use consent-modelled counts, within 6% of the truth for every channel.</li>
+        <li><strong>Tracking:</strong> 29 duplicate purchase events (2.2% of revenue overstated) are removed before any of this.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Fictional company, synthetic data · marketing-measurement-lab</span><span>7</span></div>
+</section>
+
+<!-- 8. Methodology divider + rule -->
+<section class="slide">
+  <div class="kicker">Methodology · the decision rule</div>
+  <h2>One number per channel: the 180-day gross profit of the customers it added, per euro it cost.</h2>
+  <div class="grid3" style="margin-top:6px">
+    <div class="card"><p><span class="tag SCALE">SCALE</span></p><p>The next euro still pays back, and the average pays back even in the pessimistic case.</p></div>
+    <div class="card"><p><span class="tag TEST">TEST</span></p><p>Everything else. The data cannot yet back a scale or a stop, so the next step is a sharper test.</p></div>
+    <div class="card"><p><span class="tag STOP">STOP</span></p><p>The return is below 1.0 even in the optimistic case.</p></div>
+  </div>
+  <div class="side" style="margin-top:28px">
+    <p>Every measurement has an uncertainty range, so the rule only speaks when the range allows it. A channel with a good average and a wide range gets a TEST, not a SCALE.</p>
+    <p>Why 180 days and gross profit: the goal is cash back within six months, and first-order revenue hides both the margin and the repeat purchases. Lifetime value is shown next to it, but does not decide.</p>
+  </div>
+  <div class="foot"><span>Details: docs/methodology.md · fictional company, synthetic data</span><span>8</span></div>
+</section>
+
+<!-- 9. Methodology: measurements -->
+<section class="slide">
+  <div class="kicker">Methodology · what the numbers come from</div>
+  <h2>Four measurements, each answering one question the decision needs.</h2>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr; gap: 24px">
+    <div class="card"><h3>Holdout tests: what does each channel add?</h3><p>Each paid channel switched off in 8 of 16 regions for 28 days, one after another (2025). The drop in total conversions, not in tracked ones, is what the channel adds. That also catches effects on other channels.</p></div>
+    <div class="card"><h3>Budget-step tests: what does the next euro buy?</h3><p>For 8 weeks per paid channel, each region got a random spend level each week: 0, 0.5, 0.75, 1, 1.5, 2 or 3 times today. A response curve fitted to those steps shows where the next euro stops paying back. The plan never goes beyond 3 times today, the highest level tested.</p></div>
+    <div class="card"><h3>Customer value: when is the money back?</h3><p>Gross profit of the added customers over 180 days of repeat purchases, at a 50% gross margin, with the day the cash turns positive. A 36-month lifetime value is shown next to it.</p></div>
+    <div class="card"><h3>Geo test: did the regional campaign cause the lift?</h3><p>Campaign regions against the rest, judged against all 8,008 placebo sets of 6 of 16 regions before the campaign. The +8% lift shows up in only 0.5% of those sets by chance. With the textbook method, 20% of placebo sets looked significant; with placebo sets, 5%.</p></div>
+  </div>
+  <div class="foot"><span>Details: docs/methodology.md · fictional company, synthetic data</span><span>9</span></div>
+</section>
+
+<!-- 10. Methodology: data quality -->
+<section class="slide">
+  <div class="kicker">Methodology · data we check before we decide</div>
+  <h2>Every number goes through the same checks, and every check has been seen failing on purpose.</h2>
+  <div class="grid2">
+    <div class="side">
+      <ul>
+        <li><strong>Tracking QA:</strong> duplicate purchase events keep the first event; clicks logged seconds before checkout get no credit.</li>
+        <li><strong>Consent:</strong> counts are modelled per channel from aggregate banner numbers, because consent follows device and device follows channel. A user who withdraws consent is not tracked until they give it again, and orders in that period stay unattributed.</li>
+        <li><strong>Reconciliation:</strong> cost reconciles to invoices (ad spend plus commissions) and revenue to the shop's orders.</li>
+      </ul>
+    </div>
+    <div class="side">
+      <ul>
+        <li><strong>Intake contracts:</strong> every raw feed has rules for keys, ranges, dates and allowed values. A script corrupts one feed at a time: of 45 corruptions, the build stops 43. The two that pass are not errors.</li>
+        <li><strong>Red proofs:</strong> a test only counts after it has failed against a deliberate break. This caught two tests that could never fail.</li>
+        <li><strong>On every push:</strong> CI regenerates the data, rebuilds every model and runs every test.</li>
+        <li><strong>Limits:</strong> the data is synthetic, with planted truths the models must recover. The holdout interval uses a textbook error for readability; real holdouts should use placebo sets like the geo test.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>dbt + DuckDB · github.com/predkiewicz/marketing-measurement-lab</span><span>10</span></div>
+</section>
+
+<!-- 11. Follow-ups -->
+<section class="slide">
+  <div class="kicker">Possible follow-ups · if you want them</div>
+  <h2>None of these is needed for the yes. Each one sharpens a TEST or protects the plan.</h2>
+  <div class="grid3" style="grid-template-columns: repeat(3, 1fr); gap: 18px">
+    <div class="card"><h3>Affiliate test</h3><p>Pause in half the regions for 8 weeks, withhold commission on the 48 flagged orders, renegotiate to pay only for new customers.</p><div class="owner">Head of performance</div></div>
+    <div class="card"><h3>Display test</h3><p>About half of today's budget in some regions, sized in advance with a power analysis so the test can show the effect.</p><div class="owner">Marketing analyst</div></div>
+    <div class="card"><h3>Paid social steps</h3><p>Re-measure the cost per added customer at each monthly step. The plan expects it to rise from EUR 36 to about EUR 41.</p><div class="owner">CMO</div></div>
+    <div class="card"><h3>The unspent EUR 6,990</h3><p>Keep it unspent, or fund the display and affiliate tests from it.</p><div class="owner">CFO</div></div>
+    <div class="card"><h3>Reporting</h3><p>Report return on added customers next to last-click ROAS, on consent-modelled counts, and base budget decisions on it.</p><div class="owner">CMO, CFO</div></div>
+    <div class="card"><h3>Consent rule</h3><p>The plan uses the strict reading after a consent withdrawal. Which reading the company follows is for the legal team to confirm.</p><div class="owner">Legal</div></div>
+  </div>
+  <div class="foot"><span>Memo: docs/decision_memo.md · which analysis for which decision: docs/decision_guide.md</span><span>11</span></div>
+</section>
+
+</body>
+</html>
