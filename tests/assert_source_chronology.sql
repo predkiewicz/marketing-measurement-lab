@@ -43,3 +43,55 @@ from (
 where ch.consented = ch.state_before
     or ch.change_ts > cast('{{ var("observed_until") }}' as timestamp)
     or ch.change_ts <= (select min(t.touch_ts) from {{ ref('raw_touchpoints') }} as t where t.user_id = ch.user_id)
+
+union all
+select 'ad spend outside the data window', spend_date || ' ' || channel
+from {{ ref('raw_ad_spend') }}
+where spend_date < cast('{{ var("data_start") }}' as date)
+    or spend_date > cast('{{ var("observed_until") }}' as date)
+
+union all
+-- the geo readout assumes control regions and the pre-period carry no campaign spend
+select 'campaign spend in a control region or before the test start', g.geo_date || ' ' || g.region_code
+from {{ ref('raw_geo_daily') }} as g
+inner join {{ ref('raw_geo_regions') }} as r on r.region_code = g.region_code
+where g.campaign_spend_eur > 0
+    and (r.test_group = 'control' or g.geo_date < cast('{{ var("geo_test_start") }}' as date))
+
+union all
+-- a holdout region during the test has the channel switched off: any channel conversion means it was still on
+select 'channel still on in a holdout region during the test', test_channel || ' ' || holdout_date || ' ' || region_code
+from {{ ref('raw_holdout_daily') }}
+where is_holdout_region and is_test_period and conversions_channel > 0
+
+union all
+-- panels: every region on every day or week, and no missing day in the geo series
+select 'geo panel misses a region', cast(geo_date as varchar)
+from {{ ref('raw_geo_daily') }}
+group by geo_date
+having count(*) != (select count(*) from {{ ref('raw_geo_regions') }})
+
+union all
+select 'geo panel misses a day', cast(count(distinct geo_date) as varchar)
+from {{ ref('raw_geo_daily') }}
+having count(distinct geo_date) != datediff('day', min(geo_date), max(geo_date)) + 1
+
+union all
+select 'holdout panel misses a region', test_channel || ' ' || holdout_date
+from {{ ref('raw_holdout_daily') }}
+group by test_channel, holdout_date
+having count(*) != (select count(*) from {{ ref('raw_geo_regions') }})
+
+union all
+select 'budget-step panel misses a region', test_channel || ' week ' || week
+from {{ ref('raw_budget_steps') }}
+group by test_channel, week
+having count(*) != (select count(*) from {{ ref('raw_geo_regions') }})
+
+union all
+-- a duplicate purchase event repeats the same order; a different user or amount is an amendment,
+-- which belongs in its own feed (stg_orders would keep one version at random)
+select 'duplicate order event with a different user or amount', order_id
+from {{ ref('raw_orders') }}
+group by order_id
+having count(distinct user_id) > 1 or count(distinct revenue_eur) > 1
