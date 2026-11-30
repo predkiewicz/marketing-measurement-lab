@@ -65,6 +65,8 @@ seeds:
       +column_types: {consented: boolean}
     raw_consent_banner:
       +column_types: {banner_views: double, accepted: double}
+    raw_consent_changes:
+      +column_types: {change_ts: timestamp, consented: boolean}
 
 models:
   measurement_lab:

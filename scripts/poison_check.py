@@ -70,6 +70,13 @@ S = {
  "oor_mislabeled_device_banner": setv("raw_consent_banner", "device", "iPhone"),
  "oor_repeat_before_first": repeat_before_first,
  "oor_holdout_channel_gt_total": setv("raw_holdout_daily", "conversions_channel", "9999"),
+ # consent given, revoked and given again: the log itself can be broken
+ "dup_consent_change": dup("raw_consent_changes"),
+ "null_consent_change_state": setv("raw_consent_changes", "consented", "", i=0),
+ "consent_change_unknown_user": setv("raw_consent_changes", "user_id", "u99999", i=0),
+ "consent_change_not_a_change": setv("raw_consent_changes", "consented", "True", i=0),
+ "consent_change_before_first_visit": setv("raw_consent_changes", "change_ts", "2025-06-01 12:00:00", i=0),
+ "consent_change_future": setv("raw_consent_changes", "change_ts", "2030-06-15 12:00:00", i=1),
 }
 only = sys.argv[1:]
 slipped = []

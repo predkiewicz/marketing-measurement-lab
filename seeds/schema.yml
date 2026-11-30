@@ -172,6 +172,20 @@ seeds:
       - name: consented
         data_tests: [not_null]
 
+  - name: raw_consent_changes
+    description: Consent changed after the banner (privacy settings), one row per change. Simulation of a consent log.
+    data_tests:
+      - unique_combination: {arguments: {columns: [user_id, change_ts]}}
+    columns:
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('raw_consent'), field: user_id}}
+      - name: change_ts
+        data_tests: [not_null]
+      - name: consented
+        data_tests: [not_null]
+
   - name: raw_consent_banner
     data_tests:
       - unique_combination: {arguments: {columns: [landing_channel, device]}}

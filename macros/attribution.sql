@@ -1,9 +1,11 @@
 {#- Shared by the full-tracking and the consent-only views, so both use exactly the same logic. -#}
 
-{% macro order_paths(touchpoints) %}
+{% macro order_paths(touchpoints, consent_periods=false) %}
 -- Every order with the touchpoints inside the lookback window before it, numbered in order.
 -- Orders with no eligible touchpoint keep one row with channel 'unattributed', so revenue
 -- never disappears. Touchpoints flagged as click injection earn no credit.
+-- consent_periods: only touches from the consent period the order falls in count. An order placed
+-- while consent is withdrawn gets no tracked touch at all; after a new grant, only touches since then.
 with paths as (
     select
         o.order_id,
@@ -12,8 +14,16 @@ with paths as (
         coalesce(t.channel, 'unattributed') as channel,
         t.touch_ts
     from {{ ref('stg_orders') }} as o
+    {% if consent_periods %}
+    left join {{ ref('stg_consent_periods') }} as op
+        on op.user_id = o.user_id
+        and o.order_ts >= op.period_start
+        and (op.period_end is null or o.order_ts < op.period_end)
+        and op.consented
+    {% endif %}
     left join {{ touchpoints }} as t
         on t.user_id = o.user_id
+        {% if consent_periods %}and t.consent_period_start = op.period_start{% endif %}
         and t.touch_ts <= o.order_ts
         and {{ dbt.datediff('t.touch_ts', 'o.order_ts', 'day') }} <= {{ var('lookback_days') }}
         and t.touchpoint_id not in (select touchpoint_id from {{ ref('qa_click_injection') }})

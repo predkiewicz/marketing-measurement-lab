@@ -29,3 +29,17 @@ union all
 select 'more consents than banner views', landing_channel || ' ' || device
 from {{ ref('raw_consent_banner') }}
 where accepted > banner_views
+
+union all
+-- a consent change comes after the banner decision on the first visit, inside the data window,
+-- and flips the state: a second revoke without a grant in between is a broken log
+select 'consent change before the first visit, outside the window, or not a change', ch.user_id || ' ' || ch.change_ts
+from (
+    select ch.*,
+        coalesce(lag(ch.consented) over (partition by ch.user_id order by ch.change_ts), c.consented) as state_before
+    from {{ ref('raw_consent_changes') }} as ch
+    inner join {{ ref('raw_consent') }} as c on c.user_id = ch.user_id
+) as ch
+where ch.consented = ch.state_before
+    or ch.change_ts > cast('{{ var("observed_until") }}' as timestamp)
+    or ch.change_ts <= (select min(t.touch_ts) from {{ ref('raw_touchpoints') }} as t where t.user_id = ch.user_id)

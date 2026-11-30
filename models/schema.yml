@@ -136,6 +136,9 @@ models:
   - name: qa_click_injection
     description: Affiliate clicks logged seconds before an order. Excluded from attribution.
 
+  - name: qa_consent_violations
+    description: Tracked touches made while consent was withdrawn. Must stay empty; any row is a compliance incident.
+
   - name: fct_geo_placebo
     description: The geo estimator on all 8,008 sets of 6 of 16 regions, before the campaign, where the true effect is zero.
     columns:
