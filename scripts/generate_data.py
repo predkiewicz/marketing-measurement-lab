@@ -13,6 +13,9 @@ Planted on purpose, so the checks in the dbt project have something to find:
     OBSERVED_UNTIL (the analysis date), so each cohort is cut off at a different age
   - a consent banner: users who decline are invisible to tracking, at rates that differ by device,
     and device mix differs by channel (paid social is mostly iOS), so consent loss is uneven
+  - consent that changes after the banner: some users give consent, take it back later in the
+    privacy settings and give it again (CONSENT_CHANGE_RATE); touchpoints in between are not tracked,
+    and some orders fall in the withdrawn period (CONSENT_ORDER_SHARE)
   - budget-step tests with a known response curve per paid channel (CURVE_ELASTICITY)
   - channel holdout tests with known incrementality: part of what a channel claims would have
     arrived anyway as organic or unattributed (HOLDOUT_INCREMENTALITY)
@@ -309,6 +312,47 @@ def generate_consent(tables: dict[str, list[dict]], seed: int) -> dict[str, list
     return {"raw_consent": users, "raw_consent_banner": banner_rows}
 
 
+# Consent changes after the banner: a share of consenting users with 3+ touchpoints revoke consent in
+# the privacy settings and grant it again later. The touchpoints in between are not tracked. For some
+# of them the withdrawn period covers their order (CONSENT_ORDER_SHARE): the order reaches the backend,
+# but no tracking may credit it. The banner counts do not see these changes, as in a real setup.
+CONSENT_CHANGE_RATE = 0.05
+CONSENT_ORDER_SHARE = 0.1
+
+
+def generate_consent_changes(tables: dict[str, list[dict]], consent: list[dict], seed: int) -> list[dict]:
+    rng = random.Random(seed + 8)  # own random stream: the banner decisions stay as they were
+    touches, first_order = {}, {}
+    for tp in tables["raw_touchpoints"]:
+        touches.setdefault(tp["user_id"], []).append(datetime.fromisoformat(tp["touch_ts"]))
+    for o in tables["raw_orders"]:
+        ts = datetime.fromisoformat(o["order_ts"])
+        first_order[o["user_id"]] = min(ts, first_order.get(o["user_id"], ts))
+    rows = []
+    for user in consent:
+        ts = sorted(set(touches.get(user["user_id"], [])))
+        if not user["consented"] or len(ts) < 3 or rng.random() >= CONSENT_CHANGE_RATE:
+            continue
+        order = first_order.get(user["user_id"])
+        before = [t for t in ts if t < order] if order else []
+        if before and rng.random() < CONSENT_ORDER_SHARE:
+            # revoke after the last touch before the order, grant again after the order
+            after = [t for t in ts if t > order]
+            revoke = before[-1] + (order - before[-1]) * rng.uniform(0.1, 0.9)
+            regrant = order + ((after[0] - order) * rng.uniform(0.1, 0.9) if after
+                               else timedelta(hours=rng.uniform(1, 48)))
+        else:
+            # revoke before touch i, grant again after touch j: touches i..j are hidden, later ones are not
+            i = rng.randint(1, len(ts) - 2)
+            j = rng.randint(i, len(ts) - 2)
+            revoke = ts[i - 1] + (ts[i] - ts[i - 1]) * rng.uniform(0.1, 0.9)
+            regrant = ts[j] + (ts[j + 1] - ts[j]) * rng.uniform(0.1, 0.9)
+        for when, state in ((revoke, False), (regrant, True)):
+            rows.append({"user_id": user["user_id"], "change_ts": when.replace(microsecond=0).isoformat(sep=" "),
+                         "consented": state})
+    return rows
+
+
 # Budget-step tests: for 8 weeks, each region gets a random spend level for one paid channel, from
 # 0 (switched off) to 3x today's spend. Planted response curve: the customers a channel adds grow
 # with spend as multiplier ** elasticity, so each extra euro buys fewer customers than the last.
@@ -373,4 +417,13 @@ if __name__ == "__main__":
     assert steps == generate_budget_steps(a.seed)
     consent = generate_consent(tables, a.seed)
     assert consent == generate_consent(tables, a.seed)
+    changes = generate_consent_changes(tables, consent["raw_consent"], a.seed)
+    assert changes == generate_consent_changes(tables, consent["raw_consent"], a.seed)
+    assert changes and len(changes) % 2 == 0, "no give-revoke-give consent planted"
+    first = {}
+    for o in tables["raw_orders"]:
+        first[o["user_id"]] = min(o["order_ts"], first.get(o["user_id"], o["order_ts"]))
+    assert any(r["change_ts"] < first.get(r["user_id"], "") < n["change_ts"]
+               for r, n in zip(changes[::2], changes[1::2])), "no order planted in a withdrawn period"
+    consent["raw_consent_changes"] = changes
     write(tables | geo | holdouts | repeats | steps | consent)

@@ -67,7 +67,10 @@ flowchart LR
     geotest --> dec
     curves --> dec
     qa --> dec
+    raw --> periods[stg_consent_periods] --> cons
     stg --> cons[stg_touchpoints_consented] --> attrc[fct_attribution_consented] --> consent[fct_consent_impact]
+    periods --> attrc
+    cons --> viol[qa_consent_violations]
     attr --> consent
     dec --> consent
     dec --> alloc[fct_budget_allocation] --> plan[fct_budget_scenario]
@@ -189,20 +192,20 @@ The decisions stay on the 180-day goal, because that is cash the business has, w
 
 ### 7. What tracking cannot see: consent
 
-Users who decline the consent banner are invisible to tracking, but their orders still reach the shop's backend, where they look like `unattributed`. Consent rates differ by device (iOS lowest), and device mix differs by channel: paid social traffic is mostly iOS. So the loss is uneven, and it hits the channel that matters most. The generator plants this; the banner logs only aggregate counts per landing channel and device.
+Users who decline the consent banner are invisible to tracking, but their orders still reach the shop's backend, where they look like `unattributed`. Consent can also change later: 91 users give it, take it back in the privacy settings and give it again. The rule is simple: withdrawal means stop, a new grant means a new start. `stg_consent_periods` turns the consent log into periods; a touch is tracked only inside an active period (103 touches fall in a withdrawn one), and attribution credits an order only with touches from the period the order falls in. An order placed while consent is withdrawn (5 are planted) reaches the backend and stays `unattributed`; after a new grant, the journey starts fresh. `qa_consent_violations` lists any tracked touch from a withdrawn period: in a real setup that is a compliance incident, here it must stay empty. Consent rates differ by device (iOS lowest), and device mix differs by channel: paid social traffic is mostly iOS. So the loss is uneven, and it hits the channel that matters most. The generator plants this; the banner logs only aggregate counts per landing channel and device.
 
 `fct_consent_impact` compares three views of the same orders: the truth (full journeys, which only a simulation has), what a consent-only setup reports, and a model that weights each observed order by 1 / consent rate of the channel its journey started from:
 
 | Channel | Consent rate | Customers: true / observed / modelled | CAC: true / observed / modelled | Decision: true / observed / modelled |
 |---|---:|---|---|---|
-| paid_social | 49% | 449 / 250 (-44%) / 478 (+7%) | EUR 33 / 60 / 31 | SCALE / **TEST** / SCALE |
-| display | 64% | 298 / 193 (-35%) / 311 (+4%) | EUR 26 / 40 / 25 | TEST / TEST / TEST |
-| paid_search | 68% | 252 / 159 (-37%) / 261 (+4%) | EUR 56 / 89 / 54 | STOP / STOP / STOP |
-| affiliate | 67% | 103 / 68 (-34%) / 109 (+5%) | EUR 7 / 10 / 6 | TEST / TEST / TEST |
+| paid_social | 49% | 449 / 247 (-45%) / 473 (+5%) | EUR 33 / 60 / 31 | SCALE / **TEST** / SCALE |
+| display | 64% | 298 / 192 (-36%) / 308 (+3%) | EUR 26 / 41 / 25 | TEST / TEST / TEST |
+| paid_search | 68% | 252 / 159 (-37%) / 260 (+3%) | EUR 56 / 89 / 54 | STOP / STOP / STOP |
+| affiliate | 67% | 103 / 67 (-35%) / 107 (+3%) | EUR 7 / 10 / 6 | TEST / TEST / TEST |
 
-On consent-only data, paid social loses 44% of its customers, its CAC nearly doubles, and its decision drops from SCALE to TEST: the business would stop growing its best channel. Modelling brings every channel back within 7% and restores every decision.
+On consent-only data, paid social loses 45% of its customers, its CAC nearly doubles, and its decision drops from SCALE to TEST: the business would stop growing its best channel. Modelling brings every channel back within 6% and restores every decision.
 
-The holdout, budget-step and geo tests count backend orders, so consent does not touch them; that is one more reason to decide on experiments, not on tracked attribution alone. The weak spot of the model is the leftover: every channel's small over-count lands in `unattributed`, so modelled direct orders shrink from 60 to 6. Direct traffic is the least reliable number in a consent-modelled report.
+The holdout, budget-step and geo tests count backend orders, so consent does not touch them; that is one more reason to decide on experiments, not on tracked attribution alone. The weak spot of the model is the leftover: every channel's small over-count lands in `unattributed`, so modelled direct orders shrink from 60 to 21. Direct traffic is the least reliable number in a consent-modelled report.
 
 ### 8. Did the campaign cause it: geo test
 
@@ -243,13 +246,13 @@ With 6 regions, a 28-day test finds a 10% lift 80% of the time; a 14-day test ne
 
 ## How it is checked
 
-`dbt build` runs 28 models and 147 tests in two layers: intake contracts on every raw feed, and tests that guard the logic.
+`dbt build` runs 30 models and 155 tests in two layers: intake contracts on every raw feed, and tests that guard the logic.
 
-**Intake: the raw feeds are whole, unique and in range.** `seeds/schema.yml` gives every raw table a contract: required columns not null, one row per key (composite keys such as date and channel included), every region code known, channels and devices from a fixed list, no negative spend, revenue or conversions, counts that are whole numbers, spend levels inside the tested range. `assert_source_chronology` checks what spans columns: first orders inside the data window with their full value horizon observed, repeat orders after their first order and for the same user, touchpoints inside the window, no more channel conversions than total conversions, no more consents than banner views. Column types are pinned in `dbt_project.yml`, so a wrong date or a number written as text fails at `dbt seed`. The logic tests below compare models with these raw tables, so they can only be trusted once the raw tables pass here.
+**Intake: the raw feeds are whole, unique and in range.** `seeds/schema.yml` gives every raw table a contract: required columns not null, one row per key (composite keys such as date and channel included), every region code known, channels and devices from a fixed list, no negative spend, revenue or conversions, counts that are whole numbers, spend levels inside the tested range. `assert_source_chronology` checks what spans columns: first orders inside the data window with their full value horizon observed, repeat orders after their first order and for the same user, touchpoints inside the window, no more channel conversions than total conversions, no more consents than banner views, consent changes after the first visit that really change the state (no second revoke without a grant in between). Column types are pinned in `dbt_project.yml`, so a wrong date or a number written as text fails at `dbt seed`. The logic tests below compare models with these raw tables, so they can only be trusted once the raw tables pass here.
 
-`scripts/poison_check.py` proves the intake layer: it corrupts one raw feed at a time (39 corruptions: duplicated rows, blanks, wrong formats, negative or impossible values, unknown regions and devices, orders in 2019 or 2030, repeat orders before their first order) and runs the full build on each. 37 fail the build at the contract that guards them. The other two are not corruptions: duplicate order events are planted and removed by `stg_orders`, and "yes" in the consent column is read as true. Before the contracts, an external poisoned-data test passed 22 of its 36 corruptions with no failed test, and 3 more were caught only because they happened to break a planted-truth test. They moved spend, customer value, the geo lift or the elasticity, and nothing turned red.
+`scripts/poison_check.py` proves the intake layer: it corrupts one raw feed at a time (45 corruptions: duplicated rows, blanks, wrong formats, negative or impossible values, unknown regions and devices, orders in 2019 or 2030, repeat orders before their first order, a broken consent log) and runs the full build on each. 43 fail the build at the contract that guards them. The other two are not corruptions: duplicate order events are planted and removed by `stg_orders`, and "yes" in the consent column is read as true. Before the contracts, an external poisoned-data test passed 22 of its 36 corruptions with no failed test, and 3 more were caught only because they happened to break a planted-truth test. They moved spend, customer value, the geo lift or the elasticity, and nothing turned red.
 
-**Logic.** Sixteen tests guard the logic itself:
+**Logic.** Nineteen tests guard the logic itself:
 
 - `assert_weights_sum_to_one`: every order hands out exactly 100% credit under each model.
 - `assert_revenue_reconciles`: attributed revenue equals the revenue of every order, `unattributed` included.
@@ -263,6 +266,9 @@ With 6 regions, a 28-day test finds a 10% lift 80% of the time; a 14-day test ne
 - `assert_cashflow_matches_roi`: the cash line ends where the ROI says (net cash at the horizon = 1,000 x (ROI - 1)).
 - `assert_allocation_optimal`: no euro of the freed budget could be moved to earn more. Checked condition by condition: nothing beyond the freed budget, no funded channel below a marginal ROI of 1, funded channels end at the same marginal ROI, no unfunded channel with a better next euro, no money left over while a channel below its cap still earns more than 1.
 - `assert_scenario_budget_neutral`: the new budget equals the old one (recomputed from the books) minus what STOP channels freed plus what the allocation hands out.
+- `assert_consent_follows_changes`: a touch is tracked exactly when consent was active at that moment, built from the latest change before the touch instead of the model's consent periods, so a user who gives consent again is tracked again.
+- `assert_attribution_respects_consent`: no tracked credit for an order placed while consent was withdrawn, and no credited touch older than the latest revoke before its order.
+- `assert_no_consent_violations`: `qa_consent_violations` is empty.
 - `assert_consent_model_recovers_truth`: every paid channel's modelled count within 10% of the truth, closer than the consent-only count, and never more orders than exist.
 - `assert_geo_test_recovers_planted_lift`: the geo readout's interval contains the lift the generator planted.
 - `assert_geo_placebo_shows_no_effect`: the same estimator on the two halves of the pre-campaign period finds nothing, judged with the placebo standard error.
@@ -284,6 +290,7 @@ A test only counts once it has been seen failing, so each one was run against a 
 - Fitting the curves on raw conversions, without subtracting the switched-off regions' baseline, fails the elasticity test for all 3 channels.
 - Choosing the least-spending allocation instead of the best one fails the optimality test. At 75% gross margin, where paid social and display are both SCALE, the previous split by today's cost fails it too: it fills display to its cap and leaves EUR 2,832 unspent while social's next euro still earns 1.46.
 - A plan that forgets to add the allocated money fails the budget test.
+- Tracking by the banner decision only, ignoring later changes, fails the consent-change test and the violations check on 103 touches. Attributing with every tracked touch, regardless of the period the order falls in, fails the attribution test on 58 credit rows.
 - One overall consent rate instead of one per landing channel fails the consent test for display (+11%) and affiliate (+13%).
 - Swapping treatment and control fails the planted-lift test; letting the placebo read into the campaign period fails the placebo test.
 - Putting the readout back on the independent-days interval fails the calibration test (about 20% of placebo sets called significant).
@@ -346,9 +353,9 @@ scripts/report.py          prints every result table, draws the three charts in 
 scripts/poison_check.py    corrupts one raw feed at a time and checks that the build stops it
 seeds/schema.yml           intake contracts for every raw feed (the CSVs themselves are generated)
 docs/                      decision memo, decision guide, methodology, charts
-models/staging/            cleaned sources, duplicates removed, consent-only touchpoints
+models/staging/            cleaned sources, duplicates removed, consent periods, consent-only touchpoints
 macros/                    attribution and decision rule, shared by the full and the consent-only views
-models/qa/                 tracking checks: duplicate orders, click injection
+models/qa/                 tracking checks: duplicate orders, click injection, touches tracked while consent was withdrawn
 models/marts/              attribution, ROAS, CAC, incrementality, response curves, customer and lifetime value, consent, geo test, decisions, budget allocation and plan
 tests/                     logic tests that must fail when the logic breaks; tests/generic/ holds the intake test types
 ```
