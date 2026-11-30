@@ -255,7 +255,7 @@
     </div>
     <div class="side">
       <ul>
-        <li><strong>Intake contracts:</strong> every raw feed has rules for keys, ranges, dates and allowed values. A script corrupts one feed at a time: of 45 corruptions, the build stops 43. The two that pass are not errors.</li>
+        <li><strong>Intake contracts:</strong> every raw feed has rules for keys, ranges, dates and allowed values. A script corrupts one feed at a time: of 56 corruptions, the build stops 54. The two that pass are not errors.</li>
         <li><strong>Red proofs:</strong> a test only counts after it has failed against a deliberate break. This caught two tests that could never fail.</li>
         <li><strong>On every push:</strong> CI regenerates the data, rebuilds every model and runs every test.</li>
         <li><strong>Limits:</strong> the data is synthetic, with planted truths the models must recover. The holdout interval uses a textbook error for readability; real holdouts should use placebo sets like the geo test.</li>
