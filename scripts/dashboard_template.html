@@ -1,0 +1,725 @@
+<!doctype html>
+<!-- Template for docs/dashboard.html. Do not edit docs/dashboard.html by hand: run python scripts/dashboard.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurement Lab Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --band: rgba(42,120,214,0.07);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --seq: #2a78d6; --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --up: #006300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --band: rgba(57,135,229,0.12);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --seq: #3987e5; --up: #0ca30c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --band: rgba(57,135,229,0.12);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  --seq: #3987e5; --up: #0ca30c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 20px 16px 0; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+.sub { color: var(--ink2); }
+.small { font-size: 12px; color: var(--muted); }
+nav { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+nav button { border: 0; background: none; color: var(--ink2); padding: 8px 12px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.kpi { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.kpi .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--ink2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+.chip[aria-pressed="false"].filter { opacity: 0.55; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 8px; font-weight: 700; font-size: 12px; letter-spacing: .02em; color: #fff; }
+.badge.SCALE { background: var(--good); } .badge.TEST { background: var(--warn); color: #0b0b0b; } .badge.STOP { background: var(--crit); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; white-space: nowrap; }
+th { font-size: 12px; color: var(--ink2); font-weight: 600; cursor: pointer; user-select: none; }
+td.num, th.num { text-align: right; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--band); }
+tr.total td { font-weight: 600; border-top: 1px solid var(--axis); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 12px; }
+label.ctl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink2); }
+select { max-width: 100%; }
+label.ctl { max-width: 100%; }
+select, input[type=date], button.btn { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
+button.btn { cursor: pointer; }
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bars .b { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 92px; gap: 8px; align-items: center; padding: 2px 0; font-size: 13px; }
+.bars .b.click { cursor: pointer; } .bars .b.click:hover { background: var(--band); }
+.bars .track { position: relative; height: 14px; }
+.bars .fill { position: absolute; top: 0; height: 14px; border-radius: 0 4px 4px 0; }
+.bars .fill.neg { border-radius: 4px 0 0 4px; }
+.bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+.bars .b.on { font-weight: 700; }
+.range { position: relative; height: 18px; }
+.range .seg { position: absolute; top: 7px; height: 4px; border-radius: 2px; }
+.range .dot { position: absolute; top: 4px; width: 10px; height: 10px; border-radius: 50%; margin-left: -5px; border: 2px solid var(--surface); }
+.range .one { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--muted); }
+.heat td { padding: 0; border: 1px solid var(--surface); text-align: center; font-size: 11px; height: 22px; min-width: 9px; }
+.heat td.lab, .heat th { padding: 2px 6px; text-align: left; border: 0; font-size: 11px; color: var(--ink2); font-weight: 400; cursor: default; }
+.note { border-left: 3px solid var(--axis); padding: 4px 10px; color: var(--ink2); margin: 8px 0; }
+#err { display: none; background: var(--crit); color: #fff; padding: 8px 16px; }
+@media (max-width: 600px) { .bars .b { grid-template-columns: 90px 1fr 70px; } h1 { font-size: 19px; } }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<header>
+  <h1>Measurement lab dashboard</h1>
+  <p class="sub">Explore the build behind the SCALE / TEST / STOP decisions: per channel, per region, or any cut you like. All data is synthetic: no real company, customer or ad account.</p>
+  <p class="small" id="built"></p>
+  <nav role="tablist" id="tabs"></nav>
+</header>
+<main id="app"></main>
+<script>
+window.addEventListener("error", e => { if (/ResizeObserver loop/.test(e.message)) return; const b = document.getElementById("err"); b.style.display = "block"; b.textContent = "Dashboard error: " + e.message; document.body.dataset.error = e.message; });
+const D = /*__DATA__*/null;
+
+// ---------- data ----------
+const unpack = p => p.rows.map(r => Object.fromEntries(p.cols.map((c, i) => [c, r[i]])));
+const by = (arr, k) => Object.fromEntries(arr.map(r => [r[k], r]));
+const REG = unpack(D.panels.regions), RG = by(REG, "region");
+const GEO_START = D.geo_test_start;
+const CD = unpack(D.panels.channel_daily);
+const HO = unpack(D.panels.holdout).map(r => ({ ...r, pop: RG[r.region].population_m, role: r.held_out ? "switched off" : "kept on", period: r.test_period ? "test" : "pre" }));
+const GEO = unpack(D.panels.geo).map(r => ({ ...r, pop: RG[r.region].population_m, group: RG[r.region].test_group, period: r.day >= GEO_START ? "test" : "pre" }));
+const ST = unpack(D.panels.steps).map(r => ({ ...r, pop: RG[r.region].population_m }));
+const T = D.tables;
+const DEC = by(T.fct_channel_decisions, "channel"), INC = by(T.fct_channel_incrementality, "channel"),
+  CURVE = by(T.fct_response_curves, "channel"), CAC = by(T.fct_channel_cac, "channel"), ROAS = by(T.fct_channel_roas, "channel"),
+  LIFE = by(T.fct_channel_lifetime, "channel"), CONS = by(T.fct_consent_impact, "channel");
+const GEOT = T.fct_geo_test[0];
+const PAID = ["paid_social", "display", "paid_search", "affiliate", "regional_campaign"];
+const ALLCH = ["paid_social", "display", "paid_search", "affiliate", "email", "organic", "unattributed"];
+// colour follows the entity, everywhere on the page
+const COLOR = { paid_social: "var(--s1)", display: "var(--s2)", paid_search: "var(--s3)", affiliate: "var(--s4)", email: "var(--s5)", organic: "var(--s6)", unattributed: "var(--s7)", regional_campaign: "var(--s8)" };
+const SLOTS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)", "var(--s8)"];
+const LABEL = { paid_social: "Paid social", display: "Display", paid_search: "Paid search", affiliate: "Affiliate", email: "Email", organic: "Organic", unattributed: "Unattributed", regional_campaign: "Regional campaign" };
+const regionLabel = c => `${RG[c].name} (${c.slice(3)})`;
+
+// ---------- formatting ----------
+const nf = d => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const F = {
+  eur: v => v == null || !isFinite(v) ? "n/a" : "EUR " + nf(Math.abs(v) >= 1000 ? 0 : 2).format(v),
+  n0: v => v == null || !isFinite(v) ? "n/a" : nf(0).format(v),
+  n1: v => v == null || !isFinite(v) ? "n/a" : nf(1).format(v),
+  n2: v => v == null || !isFinite(v) ? "n/a" : nf(2).format(v),
+  pct: v => v == null || !isFinite(v) ? "n/a" : nf(1).format(v * 100) + "%",
+  chg: v => v == null || !isFinite(v) ? "n/a" : (v > 0 ? "+" : "") + nf(1).format(v * 100) + "%",
+  pp: v => v == null || !isFinite(v) ? "n/a" : (v > 0 ? "+" : "") + nf(1).format(v * 100) + " pts",
+  x: v => v == null || !isFinite(v) ? "n/a" : nf(2).format(v) + "x",
+};
+const dateLabel = (s, grain) => {
+  const d = new Date(s + "T00:00:00Z");
+  return grain === "month" ? d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: grain === "full" ? "numeric" : undefined, timeZone: "UTC" });
+};
+
+// ---------- DOM helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k === "style" && typeof v === "object") Object.assign(e.style, v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+const sw = c => h("span", { class: "sw", style: { background: c } });
+const badge = d => h("span", { class: "badge " + d }, { SCALE: "▲ ", TEST: "◆ ", STOP: "■ " }[d] || "", d);
+const kpi = (l, v, title) => h("div", { class: "kpi", title }, h("div", { class: "v" }, v), h("div", { class: "l" }, l));
+const card = (title, sub, ...kids) => h("section", { class: "card" }, h("h2", {}, title), sub ? h("p", { class: "sub" }, sub) : null, kids);
+
+function niceTicks(min, max, n = 5) {
+  if (min === max) { max = min + 1; }
+  const step0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= step0);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, out = [];
+  for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const shortNum = v => Math.abs(v) >= 1000 ? nf(Math.abs(v) >= 10000 ? 0 : 1).format(v / 1000) + "k" : (Math.abs(v) < 10 && v % 1 ? nf(2).format(v) : nf(0).format(v));
+
+// ---------- line chart (one y axis, crosshair tooltip) ----------
+// series: [{name, color, pts: [[x, y]], dash, dots, line=true}], x is a date string (xType "time") or a number
+function lineChart(opts) {
+  if (!opts.series.some(sr => sr.pts.length)) return h("p", { class: "small" }, "No data for this selection.");
+  const wrap = h("div", { class: "chart" });
+  let last = 0;
+  // drawn at the container's own pixel width (text stays 11px on phone and desktop), redrawn on resize
+  new ResizeObserver(() => { const w = Math.round(wrap.clientWidth); if (w && w !== last) { last = w; requestAnimationFrame(() => drawLine(wrap, w, opts)); } }).observe(wrap);
+  return wrap;
+}
+function drawLine(wrap, W, { series, xType = "time", yFmt = F.n2, xFmt, bands = [], vlines = [], hlines = [], areas = [], height, yMin, grain = "day" }) {
+  const H = height || Math.max(200, Math.min(280, W * 0.45)), m = { l: 46, r: 12, t: 14, b: 26 };
+  const X = xType === "time" ? v => Date.parse(v + "T00:00:00Z") : v => v;
+  xFmt = xFmt || (xType === "time" ? v => dateLabel(v, grain) : v => shortNum(v));
+  const pts = series.flatMap(sr => sr.pts).concat(areas.flatMap(a => a.upper.concat(a.lower)));
+  const xv = pts.map(p => X(p[0])), yv = pts.map(p => p[1]).filter(v => v != null && isFinite(v));
+  const x0 = Math.min(...xv), x1 = Math.max(...xv);
+  const ticksY = niceTicks(yMin != null ? Math.min(yMin, ...yv) : Math.min(0, ...yv), Math.max(...yv, ...hlines.map(l => l.y)));
+  const y0 = ticksY[0], y1 = ticksY[ticksY.length - 1];
+  const sx = v => m.l + (x1 === x0 ? 0.5 : (X(v) - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const sy = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  for (const b of bands) {
+    const a = sx(b.x0), z = sx(b.x1);
+    svg.append(s("rect", { x: a, y: m.t, width: Math.max(1, z - a), height: H - m.t - m.b, fill: "var(--band)" }));
+    svg.append(s("text", { x: a + 4, y: m.t + 11 }, b.label));
+  }
+  for (const t of ticksY) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: sy(t), y2: sy(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.append(s("text", { x: m.l - 6, y: sy(t) + 4, "text-anchor": "end" }, shortNum(t)));
+  }
+  const xs = [...new Set(series.flatMap(sr => sr.pts.map(p => p[0])).concat(areas.flatMap(a => a.upper.map(p => p[0]))))].sort((a, b) => X(a) - X(b));
+  const nt = Math.min(Math.max(2, Math.floor(W / 110)), xs.length), step = Math.max(1, Math.round((xs.length - 1) / Math.max(1, nt - 1)));
+  for (let i = 0; i < xs.length; i += step) svg.append(s("text", { x: sx(xs[i]), y: H - 8, "text-anchor": i === 0 ? "start" : sx(xs[i]) > W - 50 ? "end" : "middle" }, xFmt(xs[i])));
+  for (const l of hlines) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: sy(l.y), y2: sy(l.y), stroke: "var(--muted)", "stroke-dasharray": "4 3" }));
+    if (l.label) svg.append(s("text", { x: W - m.r, y: sy(l.y) - 4, "text-anchor": "end" }, l.label));
+  }
+  for (const a of areas) {
+    const d = a.upper.map(p => `${sx(p[0])},${sy(p[1])}`).concat(a.lower.slice().reverse().map(p => `${sx(p[0])},${sy(p[1])}`));
+    svg.append(s("polygon", { points: d.join(" "), fill: a.color, opacity: 0.14 }));
+  }
+  for (const l of vlines) {
+    if (X(l.x) < x0 || X(l.x) > x1) continue;
+    svg.append(s("line", { x1: sx(l.x), x2: sx(l.x), y1: m.t, y2: H - m.b, stroke: "var(--muted)", "stroke-dasharray": "4 3" }));
+    svg.append(s("text", { x: sx(l.x) + 4, y: m.t + 24 + (l.dy || 0) }, l.label));
+  }
+  for (const sr of series) {
+    const ok = sr.pts.filter(p => p[1] != null && isFinite(p[1]));
+    if (sr.line !== false && ok.length > 1) svg.append(s("path", { d: "M" + ok.map(p => `${sx(p[0])},${sy(p[1])}`).join("L"), fill: "none", stroke: sr.color, "stroke-width": 2, "stroke-dasharray": sr.dash, "stroke-linejoin": "round" }));
+    if (sr.dots || ok.length === 1) for (const p of ok) svg.append(s("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 4, fill: sr.color, stroke: "var(--surface)", "stroke-width": 2 }));
+  }
+  // hover layer
+  const cross = s("line", { y1: m.t, y2: H - m.b, stroke: "var(--axis)", visibility: "hidden" });
+  const marks = s("g");
+  svg.append(cross, marks);
+  const hit = s("rect", { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: "transparent" });
+  svg.append(hit);
+  const tip = h("div", { class: "tip" });
+  wrap.replaceChildren(svg, tip);
+  const lookup = series.map(sr => new Map(sr.pts.map(p => [String(p[0]), p[1]])));
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    let best = xs[0], bd = Infinity;
+    for (const v of xs) { const d = Math.abs(sx(v) - px); if (d < bd) { bd = d; best = v; } }
+    cross.setAttribute("x1", sx(best)); cross.setAttribute("x2", sx(best)); cross.setAttribute("visibility", "visible");
+    marks.replaceChildren();
+    const lines = [h("div", { style: { fontWeight: 600 } }, xFmt(best))];
+    series.forEach((sr, i) => {
+      const v = lookup[i].get(String(best));
+      if (v == null || !isFinite(v)) return;
+      marks.append(s("circle", { cx: sx(best), cy: sy(v), r: 4, fill: sr.color, stroke: "var(--surface)", "stroke-width": 2 }));
+      lines.push(h("div", {}, sw(sr.color), " ", sr.name, ": ", h("b", {}, yFmt(v))));
+    });
+    tip.replaceChildren(...lines);
+    tip.style.display = "block";
+    const left = sx(best) / W * r.width;
+    tip.style.left = (left > r.width * 0.6 ? left - tip.offsetWidth - 10 : left + 10) + "px";
+    tip.style.top = "8px";
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); marks.replaceChildren(); });
+  if (series.length > 1) wrap.append(h("div", { class: "legend" }, series.map(sr => h("span", {}, sr.dash ? h("span", { class: "sw", style: { background: "none", borderTop: `2px dashed ${sr.color}`, height: "0", width: "14px" } }) : sw(sr.color), sr.name))));
+}
+
+// ---------- horizontal bars (handle negative values) ----------
+function bars(items, { fmt = F.n2, onClick, active } = {}) {
+  const vals = items.map(i => i.value).filter(v => v != null && isFinite(v));
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1, zero = (-lo) / span * 100;
+  return h("div", { class: "bars" }, items.map(it => {
+    const v = it.value, w = v == null ? 0 : Math.abs(v) / span * 100, left = v < 0 ? zero - w : zero;
+    return h("div", { class: "b" + (onClick ? " click" : "") + (active === it.key ? " on" : ""), title: `${it.label}: ${fmt(v)}`, onclick: onClick ? () => onClick(it.key) : null },
+      h("span", {}, it.label),
+      h("div", { class: "track" }, h("div", { class: "fill" + (v < 0 ? " neg" : ""), style: { left: left + "%", width: w + "%", background: it.color || "var(--seq)", opacity: active && active !== it.key ? 0.45 : 1 } })),
+      h("span", { class: "val" }, fmt(v)));
+  }));
+}
+
+// ---------- heat table (one hue, light to dark) ----------
+function heat(rowKeys, colKeys, get, { fmt = F.n1, rowFmt = String, colFmt = String, showValues } = {}) {
+  const vals = rowKeys.flatMap(r => colKeys.map(c => get(r, c))).filter(v => v != null && isFinite(v));
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  showValues = showValues ?? colKeys.length <= 12;
+  const tbl = h("table", { class: "heat" },
+    h("tr", {}, h("th", {}, ""), colKeys.map((c, i) => h("th", { title: colFmt(c) }, showValues || i % 7 === 0 ? colFmt(c) : ""))),
+    rowKeys.map(r => h("tr", {}, h("td", { class: "lab" }, rowFmt(r)), colKeys.map(c => {
+      const v = get(r, c), t = v == null ? null : (hi === lo ? 0.5 : (v - lo) / (hi - lo));
+      return h("td", { title: `${rowFmt(r)} · ${colFmt(c)}: ${fmt(v)}`, style: { background: t == null ? "transparent" : `color-mix(in srgb, var(--seq) ${Math.round(8 + t * 82)}%, var(--surface))`, color: t > 0.55 ? "#fff" : "var(--ink)", minWidth: showValues ? "44px" : "9px" } }, showValues ? fmt(v) : "");
+    }))));
+  return h("div", {}, h("div", { class: "tw" }, tbl), h("p", { class: "small" }, `Stronger colour = higher. Range ${fmt(lo)} to ${fmt(hi)}. Hover a cell for its value.`));
+}
+
+// ---------- sortable table with CSV export ----------
+function table(cols, rows, { onRow, csv, totals, sort } = {}) {
+  let key = sort?.[0], desc = sort?.[1] ?? true;
+  const wrap = h("div", {});
+  const draw = () => {
+    const rs = key ? rows.slice().sort((a, b) => { const x = a[key], y = b[key]; return (x == null) - (y == null) || (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }) : rows;
+    const t = h("table", {},
+      h("tr", {}, cols.map(c => h("th", { class: c.num ? "num" : "", onclick: () => { desc = key === c.key ? !desc : true; key = c.key; draw(); } }, c.label, key === c.key ? (desc ? " ↓" : " ↑") : ""))),
+      rs.map(r => h("tr", { class: onRow ? "click" : "", onclick: onRow ? () => onRow(r) : null }, cols.map(c => h("td", { class: c.num ? "num" : "" }, c.render ? c.render(r) : (c.fmt || String)(r[c.key]))))),
+      totals ? h("tr", { class: "total" }, cols.map(c => h("td", { class: c.num ? "num" : "" }, totals[c.key] == null ? "" : (c.fmt && typeof totals[c.key] === "number" ? c.fmt(totals[c.key]) : totals[c.key])))) : null);
+    wrap.replaceChildren(...[h("div", { class: "tw" }, t), csv ? h("p", {}, h("button", { class: "btn", onclick: () => download(csv, cols, rs) }, "Download CSV")) : null].filter(Boolean));
+  };
+  draw();
+  return wrap;
+}
+function download(name, cols, rows) {
+  const esc = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const text = [cols.map(c => c.key).join(",")].concat(rows.map(r => cols.map(c => esc(r[c.key])).join(","))).join("\n");
+  const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: name + ".csv" });
+  document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- aggregation (sums first, ratios last, so ratios stay right at any grain) ----------
+function bucket(day, grain) {
+  if (grain === "day") return day;
+  if (grain === "month") return day.slice(0, 7) + "-01";
+  const d = new Date(day + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
+}
+function sumBy(rows, keyFn, num, den) {
+  const g = new Map();
+  for (const r of rows) {
+    const k = keyFn(r); if (k == null) continue;
+    const a = g.get(k) || [0, 0]; a[0] += r[num]; if (den) a[1] += r[den]; g.set(k, a);
+  }
+  return new Map([...g].map(([k, [n, d]]) => [k, den ? (d ? n / d : null) : n]));
+}
+
+// ---------- routing ----------
+const state = { tab: "overview", channel: "paid_social", region: "DE-BY" };
+const TABS = [["overview", "Overview"], ["channel", "Channel deep dive"], ["region", "Region deep dive"], ["explore", "Explore (self-service)"]];
+function go(tab, id) {
+  state.tab = tab;
+  if (tab === "channel" && id) state.channel = id;
+  if (tab === "region" && id) state.region = id;
+  const hash = "#" + tab + (tab === "channel" ? "/" + state.channel : tab === "region" ? "/" + state.region : "");
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+  render(); window.scrollTo(0, 0);
+}
+function readHash() {
+  const [tab, id] = location.hash.slice(1).split("/");
+  if (TABS.some(t => t[0] === tab)) state.tab = tab;
+  if (tab === "channel" && PAID.includes(id)) state.channel = id;
+  if (tab === "region" && RG[id]) state.region = id;
+}
+function render() {
+  document.getElementById("tabs").replaceChildren(...TABS.map(([k, l]) => h("button", { role: "tab", "aria-selected": String(state.tab === k), onclick: () => go(k) }, l)));
+  const app = document.getElementById("app");
+  app.replaceChildren(...({ overview, channel: channelView, region: regionView, explore: exploreView })[state.tab]());
+}
+
+// ---------- overview ----------
+function overview() {
+  const rows = PAID.map(c => ({ ...DEC[c], ...(ROAS[c] || {}) }));
+  const maxR = Math.max(...rows.map(r => r.roi_180_best || 0), 1.2);
+  const sc = T.fct_budget_scenario.slice().sort((a, b) => a.sort - b.sort);
+  return [
+    card("The decisions", "One decision per channel. Click a row for the channel deep dive.",
+      table([
+        { key: "channel", label: "Channel", render: r => h("span", {}, sw(COLOR[r.channel]), " ", LABEL[r.channel]) },
+        { key: "decision", label: "Decision", render: r => badge(r.decision) },
+        { key: "cost_eur", label: "Cost", num: 1, fmt: F.eur },
+        { key: "cac_incremental", label: "Incremental CAC", num: 1, fmt: F.eur },
+        { key: "roi_180", label: "ROI 180 days, worst to best", render: r => h("div", { style: { minWidth: "180px" } }, h("div", { class: "range", title: `worst ${F.n2(r.roi_180_worst)} · expected ${F.n2(r.roi_180)} · best ${F.n2(r.roi_180_best)}` },
+          h("div", { class: "one", style: { left: 100 / maxR + "%" } }),
+          h("div", { class: "seg", style: { left: r.roi_180_worst / maxR * 100 + "%", width: (r.roi_180_best - r.roi_180_worst) / maxR * 100 + "%", background: COLOR[r.channel] } }),
+          h("div", { class: "dot", style: { left: r.roi_180 / maxR * 100 + "%", background: COLOR[r.channel] } }))) },
+        { key: "roi_label", label: "", render: r => `${F.n2(r.roi_180_worst)} / ${F.n2(r.roi_180)} / ${F.n2(r.roi_180_best)}` },
+        { key: "marginal_roi_180", label: "Next euro ROI", num: 1, fmt: F.n2 },
+        { key: "payback_days", label: "Payback", num: 1, fmt: v => v == null ? "none" : "day " + v },
+      ], rows, { onRow: r => go("channel", r.channel) }),
+      h("p", { class: "small" }, "Dashed line = ROI 1.0: the channel has paid for itself within 180 days. Dot = expected, bar = worst to best case.")),
+    card("What the decisions do to the goals", "Goal: blended CAC under EUR 26, payback within 180 days.",
+      table([
+        { key: "plan", label: "Plan" }, { key: "cost_eur", label: "Cost", num: 1, fmt: F.eur }, { key: "customers", label: "Customers", num: 1, fmt: F.n0 },
+        { key: "blended_cac", label: "Blended CAC", num: 1, fmt: F.eur }, { key: "gross_profit_180d", label: "180-day gross profit", num: 1, fmt: F.eur },
+        { key: "profit_after_marketing_180d", label: "Profit after marketing", num: 1, fmt: F.eur },
+        { key: "meets_cac_goal", label: "CAC goal", render: r => r.meets_cac_goal ? "met" : "missed" },
+      ], sc)),
+    card("Where to go next", null,
+      h("div", { class: "chips" },
+        PAID.map(c => h("button", { class: "chip", onclick: () => go("channel", c) }, sw(COLOR[c]), LABEL[c])),
+        h("button", { class: "chip", onclick: () => go("region") }, "16 regions"),
+        h("button", { class: "chip", onclick: () => go("explore") }, "Build your own cut")),
+      h("p", { class: "small", style: { marginTop: "10px" } }, "Numbers come straight from the dbt build (target/lab.duckdb). The export checks that daily spend, credited customers and revenue add up to the marts before it writes this page.")),
+  ];
+}
+
+// ---------- channel deep dive ----------
+function channelView() {
+  const c = state.channel, d = DEC[c];
+  const out = [h("div", { class: "chips", style: { marginBottom: "12px" } }, PAID.map(k => h("button", { class: "chip", "aria-pressed": String(k === c), onclick: () => go("channel", k) }, sw(COLOR[k]), LABEL[k])))];
+  out.push(h("section", { class: "card" },
+    h("h2", {}, LABEL[c], " ", badge(d.decision)), h("p", { class: "sub" }, d.reason),
+    h("div", { class: "kpis" }, c === "regional_campaign" ? geoKpis() : channelKpis(c))));
+  if (c === "regional_campaign") return out.concat(geoCampaignCards());
+  out.push(trendCard(c));
+  const pair = [];
+  if (INC[c]) pair.push(holdoutChartCard(c));
+  if (CURVE[c]) pair.push(curveCard(c));
+  pair.push(cashCard(c));
+  if (CONS[c]) pair.push(consentCard(c));
+  out.push(h("div", { class: "grid2" }, pair));
+  if (INC[c]) out.push(holdoutRegionCard(c));
+  if (CURVE[c]) out.push(stepsRegionCard(c));
+  return out;
+}
+function channelKpis(c) {
+  const d = DEC[c], r = ROAS[c], k = CAC[c], i = INC[c], l = LIFE[c];
+  return [
+    kpi("Cost, Jan to Mar 2026", F.eur(d.cost_eur)),
+    kpi("ROAS last click / position-based", `${F.n2(r.roas_last_click)} / ${F.n2(r.roas_position_based)}`),
+    kpi("Customers credited, last click / position-based", `${F.n0(k.customers_last_click)} / ${F.n0(k.customers_position_based)}`),
+    i ? kpi("Incrementality, holdout test", F.n2(i.incrementality)) : null,
+    i ? kpi("Incrementality, 95% interval", `${F.n2(i.incrementality_low)} to ${F.n2(i.incrementality_high)}`) : null,
+    kpi("Customers added (incremental)", F.n0(d.customers_incremental)),
+    kpi("CAC last click / position-based", `${F.eur(k.cac_last_click)} / ${F.eur(k.cac_position_based)}`),
+    kpi("CAC incremental", F.eur(d.cac_incremental)),
+    kpi("ROI 180 days: worst / expected / best", `${F.n2(d.roi_180_worst)} / ${F.n2(d.roi_180)} / ${F.n2(d.roi_180_best)}`),
+    kpi("Next euro ROI (marginal)", F.n2(d.marginal_roi_180)),
+    kpi("Profitable spend vs today", F.x(d.profitable_spend_multiplier)),
+    kpi("Payback", d.payback_days == null ? "none" : "by day " + d.payback_days),
+    l ? kpi("ROI over lifetime (36 months)", F.n2(l.roi_lifetime)) : null,
+    kpi("Injected clicks flagged", F.n0(d.flagged_fraud_clicks)),
+  ];
+}
+function trendCard(c) {
+  const box = h("div", {});
+  let view = "money", grain = "week";
+  const views = { money: "Spend and revenue", customers: "Customers credited", roas: "ROAS", cac: "CAC" };
+  const draw = () => {
+    const rows = CD.filter(r => r.channel === c), key = r => bucket(r.day, grain);
+    const ser = (name, num, den, color, dash) => ({ name, color, dash, pts: [...sumBy(rows, key, num, den)].sort((a, b) => a[0] < b[0] ? -1 : 1) });
+    const S = {
+      money: [ser("Spend", "spend", null, "var(--ink2)"), ser("Revenue, last click", "revenue_lc", null, "var(--muted)", "5 4"), ser("Revenue, position-based", "revenue_pb", null, COLOR[c])],
+      customers: [ser("Last click", "orders_lc", null, "var(--muted)", "5 4"), ser("Position-based", "orders_pb", null, COLOR[c])],
+      roas: [ser("Last click", "revenue_lc", "spend", "var(--muted)", "5 4"), ser("Position-based", "revenue_pb", "spend", COLOR[c])],
+      cac: [ser("Last click", "spend", "orders_lc", "var(--muted)", "5 4"), ser("Position-based", "spend", "orders_pb", COLOR[c])],
+    }[view];
+    box.replaceChildren(
+      h("div", { class: "row" },
+        h("label", { class: "ctl" }, "Show", h("select", { onchange: e => { view = e.target.value; draw(); } }, Object.entries(views).map(([k, l]) => h("option", { value: k, selected: k === view || null }, l)))),
+        h("label", { class: "ctl" }, "Grain", h("select", { onchange: e => { grain = e.target.value; draw(); } }, ["day", "week", "month"].map(g => h("option", { value: g, selected: g === grain || null }, g))))),
+      lineChart({ series: S, grain, yFmt: view === "money" || view === "cac" ? F.eur : view === "roas" ? F.n2 : F.n1, hlines: view === "roas" ? [{ y: 1, label: "ROAS 1" }] : [] }),
+      h("p", { class: "small" }, "Ad spend runs January to March 2026; orders are credited on the day they were placed, so revenue runs a few weeks past the last spend. Ratios are computed on the sums of each period, not averaged."));
+  };
+  draw();
+  return card("Over time", "Attributed results by order date. Affiliate cost is the commission on last-click revenue.", box);
+}
+function holdoutDaily(c) {
+  const rows = HO.filter(r => r.channel === c);
+  const ser = (role, field) => [...sumBy(rows.filter(r => r.role === role), r => r.day, field, "pop")].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const test = rows.filter(r => r.test_period).map(r => r.day).sort();
+  return { rows, ser, t0: test[0], t1: test[test.length - 1] };
+}
+function holdoutChartCard(c) {
+  const { ser, t0, t1 } = holdoutDaily(c), i = INC[c];
+  return card("Holdout test", `Shop-wide conversions per million people per day. In the test window the channel was switched off in half of the regions. Measured incrementality ${F.n2(i.incrementality)} (${F.n2(i.incrementality_low)} to ${F.n2(i.incrementality_high)}): ${i.verdict}.`,
+    lineChart({ series: [{ name: "Regions with the channel kept on", color: "var(--ink2)", pts: ser("kept on", "conversions_total") }, { name: "Regions with the channel switched off", color: COLOR[c], pts: ser("switched off", "conversions_total") }], bands: [{ x0: t0, x1: t1, label: "test window" }], yFmt: F.n2, grain: "full" }));
+}
+function holdoutRegionCard(c) {
+  const rows = HO.filter(r => r.channel === c);
+  const regs = [...new Set(rows.map(r => r.region))];
+  const rate = (rs, f) => { let n = 0, p = 0; for (const r of rs) { n += r[f]; p += r.pop; } return p ? n / p : null; };
+  const data = regs.map(g => {
+    const rr = rows.filter(r => r.region === g), pre = rr.filter(r => !r.test_period), tst = rr.filter(r => r.test_period);
+    const a = rate(pre, "conversions_total"), b = rate(tst, "conversions_total");
+    return { region: g, name: regionLabel(g), role: rr[0].role, pre: a, test: b, change: b / a - 1, ch_pre: rate(pre, "conversions_channel"), ch_test: rate(tst, "conversions_channel") };
+  });
+  const grp = role => { const rr = rows.filter(r => r.role === role); const a = rate(rr.filter(r => !r.test_period), "conversions_total"), b = rate(rr.filter(r => r.test_period), "conversions_total"); return b / a - 1; };
+  const off = grp("switched off"), on = grp("kept on");
+  return card("Holdout test by region", `Click a region for its deep dive. Raw reading: regions with the channel switched off changed by ${F.chg(off)}, the others by ${F.chg(on)}, a gap of ${F.pp(off - on)}. The dbt model turns that gap into the incrementality above with a daily log-ratio and its interval.`,
+    table([
+      { key: "name", label: "Region" }, { key: "role", label: "Channel in test window" },
+      { key: "pre", label: "Conversions / m / day, before", num: 1, fmt: F.n2 }, { key: "test", label: "in test window", num: 1, fmt: F.n2 },
+      { key: "change", label: "Change", num: 1, fmt: F.chg },
+      { key: "ch_pre", label: `${LABEL[c]} conversions / m / day, before`, num: 1, fmt: F.n2 }, { key: "ch_test", label: "in test window", num: 1, fmt: F.n2 },
+    ], data, { onRow: r => go("region", r.region), csv: `holdout_${c}_by_region`, sort: ["change", false] }));
+}
+function stepCells(c) {
+  // conversions per million people per week, by week and spend level (as in fct_response_curves)
+  const rows = ST.filter(r => r.channel === c), cell = new Map();
+  for (const r of rows) { const k = r.week + "|" + r.multiplier, a = cell.get(k) || [0, 0]; a[0] += r.conversions; a[1] += r.pop; cell.set(k, a); }
+  const weeks = [...new Set(rows.map(r => r.week))], levels = [...new Set(rows.map(r => r.multiplier))].sort((a, b) => a - b);
+  const added = levels.filter(m => m > 0).map(m => {
+    const diffs = weeks.map(w => { const a = cell.get(w + "|" + m), b = cell.get(w + "|0"); return a && b ? a[0] / a[1] - b[0] / b[1] : null; }).filter(v => v != null);
+    return [m, diffs.reduce((x, y) => x + y, 0) / diffs.length];
+  });
+  return { rows, levels, added };
+}
+function curveCard(c) {
+  const cv = CURVE[c], d = DEC[c], { added } = stepCells(c);
+  const fit = e => Array.from({ length: 30 }, (_, i) => { const m = 0.1 + i * 0.1; return [+m.toFixed(1), cv.added_per_m_week_at_today * Math.pow(m, e)]; });
+  return card("Response curve", `Customers added per million people per week at each spend level, from the budget-step test. Elasticity ${F.n2(cv.elasticity)} (${F.n2(cv.elasticity_low)} to ${F.n2(cv.elasticity_high)}): below 1 means each extra euro buys fewer customers.`,
+    lineChart({ xType: "num", xFmt: v => nf(1).format(v) + "x", yFmt: F.n2,
+      areas: [{ color: COLOR[c], upper: fit(cv.elasticity_high), lower: fit(cv.elasticity_low) }],
+      series: [{ name: "Fitted curve", color: COLOR[c], pts: fit(cv.elasticity) }, { name: "Measured", color: "var(--ink)", pts: added, line: false, dots: true }],
+      vlines: [{ x: 1, label: "today" }, d.profitable_spend_multiplier != null ? { x: d.profitable_spend_multiplier, label: "next euro stops paying back", dy: 14 } : null].filter(Boolean) }),
+    h("p", { class: "small" }, "Shaded = the curve at the low and high end of the elasticity interval. Spend levels run 0.5x to 3x of today; planning never goes past 3x."));
+}
+function cashCard(c) {
+  const rows = T.fct_channel_cashflow.filter(r => r.channel === c).sort((a, b) => a.day - b.day);
+  return card("Cash flow", "Net cash per EUR 1,000 spent, from the customers the channel added, by day since acquisition. Above zero = paid back.",
+    lineChart({ xType: "num", xFmt: v => "day " + v, yFmt: F.eur, hlines: [{ y: 0, label: "paid back" }], series: [{ name: LABEL[c], color: COLOR[c], pts: rows.map(r => [r.day, r.net_cash_per_1000_eur]), dots: true }] }));
+}
+function consentCard(c) {
+  const k = CONS[c];
+  return card("Consent", `With consent-only tracking ${F.pct(k.consent_rate)} of this channel's customers are visible. Modelling recovers the rest.`,
+    table([{ key: "view", label: "View" }, { key: "cust", label: "Customers", num: 1, fmt: F.n0 }, { key: "err", label: "Error", num: 1, fmt: F.chg }, { key: "cac", label: "CAC", num: 1, fmt: F.eur }, { key: "roi", label: "ROI", num: 1, fmt: F.n2 }, { key: "dec", label: "Decision", render: r => r.dec ? badge(r.dec) : "" }],
+      [{ view: "True (full tracking)", cust: k.customers_true, err: 0, cac: k.cac_true, roi: k.roi_true, dec: k.decision_true },
+       { view: "Consent only (observed)", cust: k.customers_observed, err: k.observed_error, cac: k.cac_observed, roi: k.roi_observed, dec: k.decision_observed },
+       { view: "Consent + modelling", cust: k.customers_modelled, err: k.modelled_error, cac: k.cac_modelled, roi: k.roi_modelled, dec: k.decision_modelled }]));
+}
+function stepsRegionCard(c) {
+  const { rows, levels } = stepCells(c);
+  const regs = [...new Set(rows.map(r => r.region))].sort();
+  const v = new Map();
+  for (const r of rows) { const k = r.region + "|" + r.multiplier, a = v.get(k) || [0, 0]; a[0] += r.conversions; a[1] += r.pop; v.set(k, a); }
+  return card("Budget-step test by region", "Shop-wide conversions per million people per week, by region and spend level. Each region ran several levels over 8 weeks; an empty cell means the region never ran that level.",
+    heat(regs, levels, (g, m) => { const a = v.get(g + "|" + m); return a ? a[0] / a[1] : null; }, { rowFmt: regionLabel, colFmt: m => m + "x", fmt: F.n1, showValues: true }));
+}
+function geoKpis() {
+  const g = GEOT, d = DEC.regional_campaign;
+  return [
+    kpi("Lift in treatment regions", F.chg(g.lift), `${F.chg(g.lift_low)} to ${F.chg(g.lift_high)}`),
+    kpi("95% interval (placebo)", `${F.chg(g.lift_low)} to ${F.chg(g.lift_high)}`),
+    kpi("p-value", F.n2(g.p_value)),
+    kpi("Incremental conversions", F.n0(g.incremental_conversions)),
+    kpi("Campaign spend", F.eur(g.campaign_spend_eur)),
+    kpi("Cost per added conversion", F.eur(g.incremental_cpa_eur)),
+    kpi("ROI 180 days: worst / expected / best", `${F.n2(d.roi_180_worst)} / ${F.n2(d.roi_180)} / ${F.n2(d.roi_180_best)}`),
+    kpi("Test days", F.n0(g.test_days)),
+  ];
+}
+function geoCampaignCards() {
+  const ser = grp => [...sumBy(GEO.filter(r => r.group === grp), r => r.day, "conversions", "pop")].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const spend = [...sumBy(GEO, r => r.day, "spend")].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const last = GEO.map(r => r.day).sort().pop();
+  return [
+    h("div", { class: "grid2" },
+      card("Geo test", "Conversions per million people per day. The campaign ran in the treatment regions from the test start.",
+        lineChart({ series: [{ name: "Control regions", color: "var(--ink2)", pts: ser("control") }, { name: "Treatment regions", color: COLOR.regional_campaign, pts: ser("treatment") }], bands: [{ x0: GEO_START, x1: last, label: "campaign live" }], grain: "full" })),
+      card("Campaign spend per day", "All treatment regions together.", lineChart({ series: [{ name: "Spend", color: COLOR.regional_campaign, pts: spend }], yFmt: F.eur, grain: "full" }))),
+    geoRegionCard(),
+  ];
+}
+function geoRegionCard() {
+  const data = REG.map(g => {
+    const rr = GEO.filter(r => r.region === g.region), rate = rs => rs.reduce((a, r) => a + r.conversions, 0) / rs.reduce((a, r) => a + r.pop, 0);
+    const a = rate(rr.filter(r => r.period === "pre")), b = rate(rr.filter(r => r.period === "test"));
+    return { region: g.region, name: regionLabel(g.region), group: g.test_group, pop: g.population_m, pre: a, test: b, change: b / a - 1, spend: rr.reduce((x, r) => x + r.spend, 0) };
+  });
+  return card("Geo test by region", "Click a region for its deep dive. The test reads the treatment group against a weighted control, not region by region: single regions are noisy.",
+    table([{ key: "name", label: "Region" }, { key: "group", label: "Group" }, { key: "pop", label: "Population (m)", num: 1, fmt: F.n1 },
+      { key: "pre", label: "Conversions / m / day, before", num: 1, fmt: F.n2 }, { key: "test", label: "during campaign", num: 1, fmt: F.n2 },
+      { key: "change", label: "Change", num: 1, fmt: F.chg }, { key: "spend", label: "Campaign spend", num: 1, fmt: F.eur }],
+      data, { onRow: r => go("region", r.region), csv: "geo_test_by_region", sort: ["change", true] }));
+}
+
+// ---------- region deep dive ----------
+function regionView() {
+  const g = state.region, R = RG[g];
+  const rate = rs => { let n = 0, p = 0; for (const r of rs) { n += r.conversions; p += r.pop; } return p ? n / p : null; };
+  const rank = REG.map(r => ({ key: r.region, label: regionLabel(r.region), value: rate(GEO.filter(x => x.region === r.region)) })).sort((a, b) => b.value - a.value);
+  const mine = GEO.filter(r => r.region === g);
+  const pre = rate(mine.filter(r => r.period === "pre")), tst = rate(mine.filter(r => r.period === "test"));
+  const other = R.test_group === "treatment" ? "control" : "treatment";
+  const gch = grp => { const rr = GEO.filter(r => r.group === grp); return rate(rr.filter(r => r.period === "test")) / rate(rr.filter(r => r.period === "pre")) - 1; };
+  const spend = mine.reduce((a, r) => a + r.spend, 0);
+  const series = [...sumBy(mine, r => r.day, "conversions", "pop")].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const grpSer = grp => [...sumBy(GEO.filter(r => r.group === grp), r => r.day, "conversions", "pop")].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const last = GEO.map(r => r.day).sort().pop();
+  const pick = h("select", { onchange: e => go("region", e.target.value) }, REG.map(r => h("option", { value: r.region, selected: r.region === g || null }, regionLabel(r.region))));
+  return [
+    h("div", { class: "row" }, h("label", { class: "ctl" }, "Region", pick)),
+    h("section", { class: "card" },
+      h("h2", {}, R.name, " ", h("span", { class: "small" }, g)),
+      h("p", { class: "sub" }, `${R.test_group === "treatment" ? "Treatment" : "Control"} region in the regional campaign's geo test.`),
+      h("div", { class: "kpis" },
+        kpi("Population", F.n1(R.population_m) + " m"),
+        kpi("Conversions / m / day, before campaign", F.n2(pre)),
+        kpi("during campaign", F.n2(tst)),
+        kpi("Change", F.chg(tst / pre - 1)),
+        kpi(`Change in ${R.test_group} group / ${other} group`, `${F.chg(gch(R.test_group))} / ${F.chg(gch(other))}`),
+        kpi("Campaign spend here", F.eur(spend)),
+        kpi("Rank, conversions per m", `${rank.findIndex(r => r.key === g) + 1} of ${rank.length}`))),
+    h("div", { class: "grid2" },
+      card("Geo panel", "Conversions per million people per day, this region next to both test groups.",
+        lineChart({ grain: "full", bands: [{ x0: GEO_START, x1: last, label: "campaign live" }], series: [
+          { name: R.name, color: "var(--ink)", pts: series },
+          { name: "Treatment group", color: COLOR.regional_campaign, pts: grpSer("treatment"), dash: "5 4" },
+          { name: "Control group", color: "var(--muted)", pts: grpSer("control"), dash: "5 4" }] })),
+      card("All regions", "Conversions per million people per day over the geo panel. Click a bar to switch region.",
+        bars(rank, { fmt: F.n2, onClick: k => go("region", k), active: g }))),
+    regionHoldoutCard(g),
+    regionStepsCard(g),
+    card("Raw rows for this region", "Every panel row for this region, ready for your own tools.",
+      h("div", { class: "chips" },
+        h("button", { class: "btn", onclick: () => download(`geo_${g}`, ["day", "region", "group", "conversions", "spend"].map(k => ({ key: k })), mine) }, "Geo panel CSV"),
+        h("button", { class: "btn", onclick: () => download(`holdout_${g}`, ["channel", "day", "region", "role", "period", "conversions_total", "conversions_channel"].map(k => ({ key: k })), HO.filter(r => r.region === g)) }, "Holdout panel CSV"),
+        h("button", { class: "btn", onclick: () => download(`budget_steps_${g}`, ["channel", "week", "region", "multiplier", "conversions"].map(k => ({ key: k })), ST.filter(r => r.region === g)) }, "Budget-step CSV"))),
+  ];
+}
+function regionHoldoutCard(g) {
+  const rate = (rs, f) => { let n = 0, p = 0; for (const r of rs) { n += r[f]; p += r.pop; } return p ? n / p : null; };
+  const chg = (rs, f = "conversions_total") => rate(rs.filter(r => r.test_period), f) / rate(rs.filter(r => !r.test_period), f) - 1;
+  const data = Object.keys(INC).map(c => {
+    const all = HO.filter(r => r.channel === c), mine = all.filter(r => r.region === g), role = mine[0].role;
+    const peers = all.filter(r => r.role !== role);
+    const here = chg(mine), there = chg(peers);
+    return { channel: c, role, pre: rate(mine.filter(r => !r.test_period), "conversions_total"), test: rate(mine.filter(r => r.test_period), "conversions_total"),
+      change: here, peers: there, gap: here - there, share_pre: rate(mine.filter(r => !r.test_period), "conversions_channel") / rate(mine.filter(r => !r.test_period), "conversions_total") };
+  });
+  return card("Holdout tests in this region", "One 28-day holdout per channel in 2025. Gap = this region's change minus the change in the regions on the other side of the test. Single regions are noisy; the channel page has the pooled reading. Click a row for the channel.",
+    table([{ key: "channel", label: "Channel", render: r => h("span", {}, sw(COLOR[r.channel]), " ", LABEL[r.channel]) }, { key: "role", label: "Channel here in test window" },
+      { key: "share_pre", label: "Channel share of conversions, before", num: 1, fmt: F.pct },
+      { key: "pre", label: "Conversions / m / day, before", num: 1, fmt: F.n2 }, { key: "test", label: "in test window", num: 1, fmt: F.n2 },
+      { key: "change", label: "Change here", num: 1, fmt: F.chg }, { key: "peers", label: "Change, other side", num: 1, fmt: F.chg }, { key: "gap", label: "Gap", num: 1, fmt: F.pp }],
+      data, { onRow: r => go("channel", r.channel) }));
+}
+function regionStepsCard(g) {
+  const chans = Object.keys(CURVE);
+  const series = chans.map(c => {
+    const mine = ST.filter(r => r.channel === c && r.region === g);
+    return { name: LABEL[c], color: COLOR[c], dots: true, line: false, pts: mine.map(r => [r.multiplier, r.conversions / r.pop]) };
+  });
+  return card("Budget-step tests in this region", "Each dot is one week: the channel's spend level in this region (x) and shop-wide conversions per million people that week (y).",
+    lineChart({ xType: "num", xFmt: v => nf(2).format(v) + "x", yFmt: F.n1, series, yMin: undefined }));
+}
+
+// ---------- explore ----------
+const per = "per million people";
+const DS = {
+  channel_daily: { label: "Channels by day: spend, touches, credited customers and revenue", rows: CD, time: "day", dims: { channel: { label: "Channel", order: ALLCH, fmt: c => LABEL[c] } },
+    measures: { revenue_pb: ["Revenue, position-based (EUR)", "revenue_pb", null, F.eur], revenue_lc: ["Revenue, last click (EUR)", "revenue_lc", null, F.eur], spend: ["Spend (EUR)", "spend", null, F.eur],
+      orders_pb: ["Customers, position-based", "orders_pb", null, F.n1], orders_lc: ["Customers, last click", "orders_lc", null, F.n0], touchpoints: ["Touchpoints", "touchpoints", null, F.n0],
+      roas_pb: ["ROAS, position-based", "revenue_pb", "spend", F.n2], roas_lc: ["ROAS, last click", "revenue_lc", "spend", F.n2],
+      cac_pb: ["CAC, position-based (EUR)", "spend", "orders_pb", F.eur], cac_lc: ["CAC, last click (EUR)", "spend", "orders_lc", F.eur],
+      conv_rate: ["Credited customers per 100 touches (position-based)", "orders_pb", "touchpoints", v => F.n2(v * 100)] } },
+  holdout: { label: "Holdout tests: channel x region x day (2025)", rows: HO, time: "day", dims: { channel: { label: "Test channel", order: ["paid_social", "display", "paid_search", "affiliate"], fmt: c => LABEL[c] }, region: { label: "Region", fmt: regionLabel }, role: { label: "Channel in test window", order: ["kept on", "switched off"] }, period: { label: "Period", order: ["pre", "test"] } },
+    measures: { per_m: ["Conversions " + per + " per day", "conversions_total", "pop", F.n2], conversions_total: ["Conversions, all channels", "conversions_total", null, F.n0], conversions_channel: ["Conversions credited to the test channel", "conversions_channel", null, F.n0], ch_per_m: ["Test-channel conversions " + per + " per day", "conversions_channel", "pop", F.n2], share: ["Test channel share of conversions", "conversions_channel", "conversions_total", F.pct] } },
+  geo: { label: "Geo test: region x day (2026)", rows: GEO, time: "day", dims: { region: { label: "Region", fmt: regionLabel }, group: { label: "Test group", order: ["control", "treatment"] }, period: { label: "Period", order: ["pre", "test"] } },
+    measures: { per_m: ["Conversions " + per + " per day", "conversions", "pop", F.n2], conversions: ["Conversions", "conversions", null, F.n0], spend: ["Campaign spend (EUR)", "spend", null, F.eur], spend_per_m: ["Campaign spend " + per + " per day (EUR)", "spend", "pop", F.eur], cpa: ["Spend per conversion (EUR)", "spend", "conversions", F.eur] } },
+  steps: { label: "Budget-step tests: channel x region x week", rows: ST, time: null, dims: { channel: { label: "Test channel", order: ["paid_social", "display", "paid_search"], fmt: c => LABEL[c] }, multiplier: { label: "Spend level", fmt: m => m + "x", num: true }, region: { label: "Region", fmt: regionLabel }, week: { label: "Week", fmt: w => "week " + w, num: true } },
+    measures: { per_m: ["Conversions " + per + " per week", "conversions", "pop", F.n1], conversions: ["Conversions", "conversions", null, F.n0] } },
+};
+const ex = { ds: "channel_daily", measure: "revenue_pb", x: "week", split: "channel", filters: {}, from: "", to: "" };
+function domain(ds, k) {
+  const d = ds.dims[k], vals = [...new Set(ds.rows.map(r => r[k]))];
+  return d.order ? d.order.filter(v => vals.includes(v)) : vals.sort((a, b) => d.num ? a - b : a < b ? -1 : 1);
+}
+function exploreView() {
+  const ds = DS[ex.ds], [mLabel, num, den, fmt] = ds.measures[ex.measure];
+  const grains = ds.time ? ["day", "week", "month"] : [];
+  const dims = Object.keys(ds.dims);
+  const isTime = grains.includes(ex.x);
+  const rows = ds.rows.filter(r => dims.every(k => !ex.filters[k] || ex.filters[k].has(r[k])) && (!ds.time || ((!ex.from || r[ds.time] >= ex.from) && (!ex.to || r[ds.time] <= ex.to))));
+  const xKey = r => isTime ? bucket(r[ds.time], ex.x) : r[ex.x];
+  const xFmt = isTime ? v => dateLabel(v, ex.x === "month" ? "month" : "full") : (ds.dims[ex.x].fmt || String);
+  const splitDom = ex.split ? domain(ds, ex.split).filter(v => !ex.filters[ex.split] || ex.filters[ex.split].has(v)) : ["all"];
+  const sFmt = ex.split ? (ds.dims[ex.split].fmt || String) : () => mLabel;
+  const cells = new Map(); // x|s -> [num, den]
+  for (const r of rows) {
+    const k = xKey(r) + "\u0001" + (ex.split ? r[ex.split] : "all"), a = cells.get(k) || [0, 0];
+    a[0] += r[num]; if (den) a[1] += r[den]; cells.set(k, a);
+  }
+  const val = a => !a ? null : den ? (a[1] ? a[0] / a[1] : null) : a[0];
+  const xsRaw = [...new Set(rows.map(xKey))];
+  const xs = isTime ? xsRaw.sort() : (ex.x && ds.dims[ex.x] ? domain(ds, ex.x).filter(v => xsRaw.includes(v)) : xsRaw);
+  const get = (x, sv) => val(cells.get(x + "\u0001" + sv));
+  const total = x => { let n = 0, d = 0, any = false; for (const sv of splitDom) { const a = cells.get(x + "\u0001" + sv); if (a) { n += a[0]; d += a[1]; any = true; } } return any ? (den ? (d ? n / d : null) : n) : null; };
+  const grand = (() => { let n = 0, d = 0; for (const r of rows) { n += r[num]; if (den) d += r[den]; } return den ? (d ? n / d : null) : n; })();
+
+  // chart: lines over time (<= 8 series, fixed colours), bars for one category, heat table otherwise
+  let chart;
+  const colorOf = (sv, i) => ex.split === "channel" ? COLOR[sv] : SLOTS[domain(ds, ex.split).indexOf(sv)] || SLOTS[i % 8];
+  if (!rows.length) chart = h("p", { class: "small" }, "No rows match these filters.");
+  else if (isTime && splitDom.length <= 8) chart = lineChart({ grain: ex.x === "month" ? "month" : "full", yFmt: fmt, series: splitDom.map((sv, i) => ({ name: sFmt(sv), color: ex.split ? colorOf(sv, i) : "var(--seq)", pts: xs.map(x => [x, get(x, sv)]).filter(p => p[1] != null), dots: ex.x !== "day" })) });
+  else if (!ex.split) chart = bars(xs.map(x => ({ key: x, label: xFmt(x), value: get(x, "all"), color: ex.x === "channel" ? COLOR[x] : "var(--seq)" })), { fmt });
+  else chart = isTime ? heat(splitDom, xs, (sv, x) => get(x, sv), { fmt, rowFmt: sFmt, colFmt: xFmt }) : heat(xs, splitDom, (x, sv) => get(x, sv), { fmt, rowFmt: xFmt, colFmt: sFmt });
+
+  const tcols = [{ key: "x", label: isTime ? "Period" : ds.dims[ex.x].label, fmt: xFmt }].concat(
+    ex.split ? splitDom.map(sv => ({ key: "s_" + sv, label: sFmt(sv), num: 1, fmt })).concat([{ key: "total", label: "All selected", num: 1, fmt }]) : [{ key: "s_all", label: mLabel, num: 1, fmt }]);
+  const trows = xs.map(x => Object.fromEntries([["x", x], ...splitDom.map(sv => ["s_" + sv, get(x, sv)]), ["total", total(x)]]));
+  const totals = Object.fromEntries([["x", "All selected"], ...splitDom.map(sv => { let n = 0, d = 0; for (const [k, a] of cells) if (k.endsWith("\u0001" + sv)) { n += a[0]; d += a[1]; } return ["s_" + sv, den ? (d ? n / d : null) : n]; }), ["total", grand]]);
+
+  const set = patch => { Object.assign(ex, patch); render(); };
+  const xOpts = grains.map(g => [g, "Time: " + g]).concat(dims.map(k => [k, ds.dims[k].label]));
+  const filterBox = dims.map(k => {
+    const dom = domain(ds, k), f = ex.filters[k], fm = ds.dims[k].fmt || String;
+    const toggle = v => { const cur = new Set(f || dom); cur.has(v) ? cur.delete(v) : cur.add(v); ex.filters[k] = cur.size === dom.length ? null : cur; render(); };
+    return h("div", { style: { marginBottom: "8px" } },
+      h("div", { class: "small" }, ds.dims[k].label, " · ", h("a", { href: "#", onclick: e => { e.preventDefault(); ex.filters[k] = null; render(); } }, "all"), " · ", h("a", { href: "#", onclick: e => { e.preventDefault(); ex.filters[k] = new Set(); render(); } }, "none")),
+      h("div", { class: "chips" }, dom.map(v => h("button", { class: "chip filter", "aria-pressed": String(!f || f.has(v)), onclick: () => toggle(v) }, k === "channel" ? sw(COLOR[v]) : null, fm(v)))));
+  });
+  const dates = ds.time ? ds.rows.map(r => r[ds.time]).sort() : [];
+  return [
+    card("Build your own cut", "Pick a dataset, a measure, what goes on the x-axis and what to split by. Ratios are computed from the sums in each cell, so they stay right at any grain or filter.",
+      h("div", { class: "row" },
+        h("label", { class: "ctl" }, "Dataset", h("select", { onchange: e => { const d = DS[e.target.value]; set({ ds: e.target.value, measure: Object.keys(d.measures)[0], x: d.time ? "week" : Object.keys(d.dims)[1] || Object.keys(d.dims)[0], split: Object.keys(d.dims)[0], filters: {}, from: "", to: "" }); } }, Object.entries(DS).map(([k, d]) => h("option", { value: k, selected: k === ex.ds || null }, d.label)))),
+        h("label", { class: "ctl" }, "Measure", h("select", { onchange: e => set({ measure: e.target.value }) }, Object.entries(ds.measures).map(([k, m]) => h("option", { value: k, selected: k === ex.measure || null }, m[0])))),
+        h("label", { class: "ctl" }, "X-axis / rows", h("select", { onchange: e => set({ x: e.target.value, split: ex.split === e.target.value ? "" : ex.split }) }, xOpts.map(([k, l]) => h("option", { value: k, selected: k === ex.x || null }, l)))),
+        h("label", { class: "ctl" }, "Split by", h("select", { onchange: e => set({ split: e.target.value }) }, [h("option", { value: "" }, "nothing")].concat(dims.filter(k => k !== ex.x).map(k => h("option", { value: k, selected: k === ex.split || null }, ds.dims[k].label))))),
+        ds.time ? h("label", { class: "ctl" }, "From", h("input", { type: "date", value: ex.from || dates[0], min: dates[0], max: dates[dates.length - 1], onchange: e => set({ from: e.target.value }) })) : null,
+        ds.time ? h("label", { class: "ctl" }, "To", h("input", { type: "date", value: ex.to || dates[dates.length - 1], min: dates[0], max: dates[dates.length - 1], onchange: e => set({ to: e.target.value }) })) : null),
+      filterBox,
+      h("p", { class: "small" }, `${F.n0(rows.length)} of ${F.n0(ds.rows.length)} source rows selected. ${mLabel}, all selected: `, h("b", {}, fmt(grand)), ".")),
+    card(mLabel, (isTime ? "by " + ex.x : "by " + ds.dims[ex.x].label.toLowerCase()) + (ex.split ? ", split by " + ds.dims[ex.split].label.toLowerCase() : ""), chart),
+    card("Table", "Click a header to sort.", table(tcols, trows, { totals, csv: `${ex.ds}_${ex.measure}` })),
+    card("Raw rows", "The filtered source rows behind this view.", h("button", { class: "btn", onclick: () => download(`${ex.ds}_rows`, Object.keys(rows[0] || {}).map(k => ({ key: k })), rows) }, "Download filtered rows (CSV)")),
+  ];
+}
+
+document.getElementById("built").textContent = `Built ${D.built} from target/lab.duckdb by scripts/dashboard.py. Geo test start ${GEO_START}.`;
+readHash();
+window.addEventListener("hashchange", () => { readHash(); render(); });
+render();
+</script>
+</body>
+</html>
